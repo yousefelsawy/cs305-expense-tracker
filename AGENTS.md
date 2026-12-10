@@ -35,6 +35,7 @@ The written part and the videos are deliverables in their own right, not afterth
 6. **No dead code and no half-features on `main`.** If it is not finished, it stays on its feature branch.
 7. **Both dev servers stay running in background jobs** when work finishes (see §3), so the user can open the app without starting anything.
 8. **Every front-end feature ends with a screenshot pasted into the final reply** (see §6), captured with the headless browser — never claim a screen looks right without looking at it.
+9. **Deep audits are delegated to a subagent**, not done in this conversation's context (see §6). The main agent implements, the subagent audits, the main agent fixes and records.
 
 ## 3. Environment facts (already set up)
 
@@ -191,6 +192,24 @@ The agent has no eyes on the desktop, so every front-end change is checked the s
 
 If the capture script itself fails (server down, selector changed), fix the script — never ship a front-end change
 without a screenshot.
+
+### Deep audit runs in a subagent
+
+The main agent implements and self-checks; a **fresh subagent** then audits, so the review does not consume the
+working conversation's context and does not inherit its assumptions.
+
+1. Spawn one audit subagent per feature (`subagent`, not `subagent_fork`) with a self-contained brief:
+   the goal of the feature, the files changed, the API contract, the §6 checklist, and the fact that its job is to
+   find defects, not to rewrite the feature.
+2. The subagent returns a verdict plus concrete, file-and-line defects ranked by severity. It must not "fix" the
+   code itself; the main agent fixes, so the implementer stays accountable.
+3. The main agent fixes the findings, re-runs the checks, and records `audit -> findings -> fixes` in
+   `docs/audit-log.md`.
+4. Only then: commit, PR, squash-merge.
+
+Checks the subagent can run without extra permissions: `git diff dev...HEAD`, reading files, `manage.py test`
+(works confined), and reading the PNGs in `docs/screenshots/`. Builds and headless captures need a wider run, so
+the main agent runs those and hands the subagent the artifacts.
 
 ## 7. API contract (keep in sync with the code)
 
