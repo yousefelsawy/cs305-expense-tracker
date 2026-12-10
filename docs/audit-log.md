@@ -75,3 +75,25 @@ This file is also raw material for the report's "problems found and fixed" secti
 - No client-side tests yet; the guard and form behaviour are verified manually and by build-time checks.
 - `useRouter`-based guard runs after hydration, so a protected page shows a loader for one paint — acceptable, and simpler than cookie middleware.
 
+---
+
+## 2026-12-10 — Dark "ink" theme with neon accents
+
+**Branch:** `feat/neon-theme`
+
+**Checked**
+
+- `npm run build` (5 routes prerendered) and `npm run lint` clean.
+- Login, dashboard captured headless and inspected: dark navy surfaces, cyan accents, neon rule on each stat card, category bars carry their own colour plus a soft glow.
+- Body text contrast checked by eye on the captures (slate-100 on `#05070e`, slate-400 for secondary).
+- Disabled/empty/loading states re-checked after the theme change.
+
+**Issues found and fixed**
+
+- Disabled primary buttons fell back to flat grey (`bg-white/10`), which read as "broken" on the dark background. Changed to translucent neon (`bg-neon-cyan/20 text-neon-cyan/70`) so an inactive button still belongs to the palette.
+
+**Notes**
+
+- The palette is defined once in `app/globals.css` under `@theme`, so charts added later inherit the same colours.
+
+
