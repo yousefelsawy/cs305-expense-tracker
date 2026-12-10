@@ -1,0 +1,12 @@
+{
+  "name": "screenshots",
+  "private": true,
+  "type": "module",
+  "description": "Headless Chromium screenshots of the running app, for review, PRs and the report.",
+  "scripts": {
+    "capture": "node capture.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

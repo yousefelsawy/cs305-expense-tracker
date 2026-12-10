@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/*
+ * "Ink" theme: near-black blue surfaces with cyan/violet neon accents.
+ *
+ * Tailwind 4 turns these variables into utilities, so `bg-ink-900` and
+ * `text-neon-cyan` work anywhere — the palette lives here, not scattered
+ * through the components.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --color-ink-950: #05070e;
+  --color-ink-900: #0a1120;
+  --color-ink-800: #101a2e;
+
+  --color-neon-cyan: #22d3ee;
+  --color-neon-violet: #a78bfa;
+  --color-neon-mint: #34d399;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-ink-950);
+  /* Two fixed light sources instead of flat black: gives the page depth
+     without a background image or a canvas. */
+  background-image:
+    radial-gradient(55rem 38rem at 12% -12%, rgb(34 211 238 / 0.12), transparent 60%),
+    radial-gradient(48rem 34rem at 108% 4%, rgb(167 139 250 / 0.12), transparent 55%);
+  background-attachment: fixed;
+  color: #e2e8f0;
+}
+
+::selection {
+  background: rgb(34 211 238 / 0.3);
+}
