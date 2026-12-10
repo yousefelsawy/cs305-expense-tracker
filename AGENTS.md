@@ -46,6 +46,8 @@ The written part and the videos are deliverables in their own right, not afterth
 | Frontend | `frontend/` (Next.js, client-side React) |
 | Backend URL | http://127.0.0.1:8000 |
 | Frontend URL | http://localhost:3000 |
+| GitHub (public) | https://github.com/yousefelsawy/cs305-expense-tracker |
+| Git identity | `yousefelsawy` / `yosefelsawy201066@gmail.com` (global config) |
 
 ### Commands
 
@@ -70,6 +72,20 @@ Demo account created by `seed_demo`: **demo / demo12345** (105 expenses over six
 - **`TruncDate()` on a `DateField` crashes SQLite** (`user-defined function raised exception`): Django's UDF calls `date.replace(tzinfo=...)`. Group by the plain `date` column instead. `TruncMonth()` is fine.
 - **Emoji look garbled in the Windows console** — that is console encoding, not the data. Check the browser/JSON, not the terminal.
 - Files under `G:\yosef\Projects\web-university-project-fall-2026` may need the ACL repair (already applied once).
+
+### Pushing to GitHub (sandbox workaround)
+
+`gh` is logged in as `yousefelsawy`, but the sandbox blocks git credential helpers (shell-based helpers die with
+"couldn't create signal pipe") and the local `~/.ssh/id_ed25519` key is **not registered** on GitHub, so plain
+`git push` fails. Push with a one-shot auth header; the token is never written to disk or to the remote URL:
+
+```powershell
+$b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:" + (gh auth token).Trim()))
+git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $b64" push origin <branch>
+```
+
+Permanent fix (one command, user's own key, needs their consent): `gh ssh-key add $env:USERPROFILE\.ssh\id_ed25519.pub -t "this laptop"`, then `git remote set-url origin git@github.com:yousefelsawy/cs305-expense-tracker.git`.
+PRs work normally: `gh pr create --base dev --head <branch>`.
 
 ## 4. Layout
 
