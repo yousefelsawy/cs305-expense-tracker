@@ -1,6 +1,7 @@
 # Expense Tracker
 
 **CS305 — Web Programming, Fall 2026**
+
 **Project #22 — "Expense tracker: categories, monthly totals, and charts, exposed through a REST API with a React front end."**
 
 ## Team
@@ -11,7 +12,7 @@
 | Mohamed Elsayed | 202401201 |
 | Marwan Yehia | 202401049 |
 | Abd el Rahman Mahmoud | 202403803 |
-| Omar Saeed | 20400891 |
+| Omar Saeed | 202400891 |
 
 ---
 
