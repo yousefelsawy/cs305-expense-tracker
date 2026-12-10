@@ -32,20 +32,48 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
+// Anything the browser complains about is part of the audit: a chart library
+// warning or a hydration mismatch must not pass silently.
+const consoleProblems = [];
+page.on("console", (message) => {
+  if (message.type() === "error") consoleProblems.push(message.text());
+});
+page.on("pageerror", (error) => consoleProblems.push(`pageerror: ${error.message}`));
+
 async function shot(name) {
+  // Park the cursor off-canvas first, otherwise a hover tooltip is baked into
+  // the picture (Recharts keeps showing it while the pointer rests on a bar).
+  await page.mouse.move(4, 4);
+  await page.waitForTimeout(150);
   const path = resolve(OUT_DIR, `${name}.png`);
   await page.screenshot({ path, fullPage: true });
-  console.log(`  ${name.padEnd(10)} -> docs/screenshots/${name}.png (${Math.round(statSync(path).size / 1024)} KB)`);
+  console.log(`  ${name.padEnd(15)} -> docs/screenshots/${name}.png (${Math.round(statSync(path).size / 1024)} KB)`);
+}
+
+/** Navigate, then let React finish hydrating before anybody types. */
+async function hardGoto(path) {
+  await page.goto(`${BASE_URL}${path}`, { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(400);
 }
 
 async function signIn() {
-  await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" });
-  await page.fill('input[name="username"]', USERNAME);
-  await page.fill('input[name="password"]', PASSWORD);
-  await Promise.all([
-    page.waitForURL("**/dashboard", { timeout: 20000 }),
-    page.click('button[type="submit"]'),
-  ]);
+  await hardGoto("/login");
+  const form = page.locator('input[name="username"]');
+
+  // Visiting /login while already signed in redirects to /dashboard (correct
+  // app behaviour), so a previous target may have left us authenticated.
+  if (await form.isVisible().catch(() => false)) {
+    await form.fill(USERNAME);
+    await page.fill('input[name="password"]', PASSWORD);
+    await Promise.all([
+      page.waitForURL("**/dashboard", { timeout: 20000 }),
+      page.click('button[type="submit"]'),
+    ]);
+  } else {
+    await page.waitForURL("**/dashboard", { timeout: 20000 });
+  }
+
   // The dashboard fetches /api/summary/ after the redirect; wait for a real
   // number before taking the picture, otherwise we photograph a skeleton.
   await page.getByText("Spent this month").waitFor({ timeout: 20000 });
@@ -55,21 +83,38 @@ async function signIn() {
 try {
   for (const target of wanted) {
     if (target === "login") {
-      await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" });
+      await hardGoto("/login");
       await page.getByRole("heading", { name: "Welcome back" }).waitFor();
       await shot("login");
     } else if (target === "register") {
-      await page.goto(`${BASE_URL}/register`, { waitUntil: "domcontentloaded" });
+      await hardGoto("/register");
       await page.getByRole("heading", { name: "Create your account" }).waitFor();
       await shot("register");
     } else if (target === "dashboard") {
       await signIn();
       await shot("dashboard");
+    } else if (target === "dashboard-empty") {
+      // Six months back is before the seeded data, so this exercises the
+      // "nothing recorded" branch (and the chart-less layout).
+      await signIn();
+      for (let step = 0; step < 6; step += 1) {
+        await page.getByLabel("Previous month").click();
+      }
+      await page.getByText("Nothing recorded").waitFor({ timeout: 20000 });
+      await shot("dashboard-empty");
     } else {
       throw new Error(
-        `Unknown target "${target}". Use: login, register, dashboard.`,
+        `Unknown target "${target}". Use: login, register, dashboard, dashboard-empty.`,
       );
     }
+  }
+
+  if (consoleProblems.length) {
+    console.log("\nBrowser console errors:");
+    for (const problem of consoleProblems) console.log(`  - ${problem}`);
+    process.exitCode = 1;
+  } else {
+    console.log("\nNo browser console errors.");
   }
 } catch (error) {
   console.error(`\nScreenshot failed: ${error.message}`);
