@@ -61,7 +61,7 @@ export default function RegisterPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-indigo-600 hover:underline">
+          <Link href="/login" className="font-medium text-neon-cyan hover:text-cyan-200">
             Sign in
           </Link>
         </>
@@ -109,7 +109,10 @@ export default function RegisterPage() {
         />
 
         {error ? (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p
+            className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}
@@ -117,7 +120,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={submitting || !username || !password || !confirmPassword}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-xl bg-neon-cyan px-4 py-2.5 text-sm font-semibold text-ink-950 shadow-[0_0_35px_-10px_rgba(34,211,238,0.9)] transition hover:bg-cyan-300 disabled:bg-neon-cyan/20 disabled:text-neon-cyan/70 disabled:shadow-none"
         >
           {submitting ? "Creating account…" : "Create account"}
         </button>

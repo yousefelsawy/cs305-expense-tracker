@@ -26,26 +26,31 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen">
+      <header className="border-b border-white/10 bg-ink-950/70 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span aria-hidden className="text-lg">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neon-cyan/30 bg-neon-cyan/10 text-sm"
+            >
               💰
             </span>
-            <span className="font-semibold text-slate-900">Expense Tracker</span>
+            <span className="font-semibold tracking-tight text-slate-100">
+              Expense Tracker
+            </span>
           </div>
 
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-slate-500 sm:inline">
+            <span className="hidden text-slate-400 sm:inline">
               Signed in as{" "}
-              <strong className="font-medium text-slate-700">{user.username}</strong>
+              <strong className="font-medium text-neon-cyan">{user.username}</strong>
             </span>
             <button
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-white/15 px-3 py-1.5 font-medium text-slate-300 transition hover:border-neon-cyan/40 hover:text-neon-cyan disabled:cursor-not-allowed disabled:opacity-50"
             >
               {signingOut ? "Signing out…" : "Sign out"}
             </button>

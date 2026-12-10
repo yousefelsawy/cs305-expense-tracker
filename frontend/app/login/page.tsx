@@ -37,9 +37,7 @@ export default function LoginPage() {
         // DRF answers 400 for bad credentials; do not echo the raw error, it
         // distinguishes "no such user" from "wrong password".
         setError(
-          caught.status === 400
-            ? "Wrong username or password."
-            : caught.message,
+          caught.status === 400 ? "Wrong username or password." : caught.message,
         );
         setFieldErrors(caught.fields);
       } else {
@@ -56,7 +54,7 @@ export default function LoginPage() {
       footer={
         <>
           No account yet?{" "}
-          <Link href="/register" className="font-medium text-indigo-600 hover:underline">
+          <Link href="/register" className="font-medium text-neon-cyan hover:text-cyan-200">
             Create one
           </Link>
         </>
@@ -86,7 +84,10 @@ export default function LoginPage() {
         />
 
         {error ? (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p
+            className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}
@@ -94,17 +95,19 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting || !username || !password}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-xl bg-neon-cyan px-4 py-2.5 text-sm font-semibold text-ink-950 shadow-[0_0_35px_-10px_rgba(34,211,238,0.9)] transition hover:bg-cyan-300 disabled:bg-neon-cyan/20 disabled:text-neon-cyan/70 disabled:shadow-none"
         >
           {submitting ? "Signing in…" : "Sign in"}
         </button>
       </form>
 
-      <p className="mt-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-500">
-        Demo account: <code className="font-mono text-slate-700">demo</code> /{" "}
-        <code className="font-mono text-slate-700">demo12345</code>
+      <p className="mt-5 rounded-xl border border-dashed border-white/10 bg-white/[0.03] px-3 py-2 text-xs leading-relaxed text-slate-400">
+        Demo account:{" "}
+        <code className="font-mono text-neon-cyan">demo</code> /{" "}
+        <code className="font-mono text-neon-cyan">demo12345</code>
         <br />
-        (create it with <code className="font-mono text-slate-700">manage.py seed_demo</code>)
+        (create it with{" "}
+        <code className="font-mono text-neon-cyan">manage.py seed_demo</code>)
       </p>
     </AuthLayout>
   );

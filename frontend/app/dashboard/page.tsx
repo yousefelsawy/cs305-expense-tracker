@@ -12,18 +12,28 @@ function StatCard({
   label,
   value,
   hint,
+  accent = "cyan",
 }: {
   label: string;
   value: string;
   hint?: string;
+  accent?: "cyan" | "violet" | "mint";
 }) {
+  const ring = {
+    cyan: "before:bg-neon-cyan/60",
+    violet: "before:bg-neon-violet/60",
+    mint: "before:bg-neon-mint/60",
+  }[accent];
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+    <div
+      className={`relative overflow-hidden rounded-2xl border border-white/10 bg-ink-900/60 p-5 backdrop-blur-sm before:absolute before:inset-x-0 before:top-0 before:h-px before:content-[''] ${ring}`}
+    >
+      <p className="text-sm text-slate-400">{label}</p>
+      <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight text-slate-50">
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs text-slate-400">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-xs text-slate-500">{hint}</p> : null}
     </div>
   );
 }
@@ -76,10 +86,13 @@ function Dashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Hi, {user.username}
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-50">
+          Hi,{" "}
+          <span className="bg-gradient-to-r from-neon-cyan via-sky-300 to-neon-violet bg-clip-text text-transparent">
+            {user.username}
+          </span>
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-400">
           Here is {monthLabel(month)} at a glance.
         </p>
       </div>
@@ -87,7 +100,7 @@ function Dashboard() {
       {error ? (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
         >
           {error}
         </div>
@@ -98,7 +111,7 @@ function Dashboard() {
           {[0, 1, 2].map((index) => (
             <div
               key={index}
-              className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white"
+              className="h-24 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"
             />
           ))}
         </div>
@@ -108,49 +121,55 @@ function Dashboard() {
             <StatCard
               label="Spent this month"
               value={formatMoneyWithCurrency(summary.total)}
+              accent="cyan"
             />
             <StatCard
               label="Expenses recorded"
               value={String(summary.count)}
               hint={summary.count === 1 ? "1 entry" : `${summary.count} entries`}
+              accent="violet"
             />
             <StatCard
               label="Average expense"
               value={formatMoneyWithCurrency(summary.average)}
+              accent="mint"
             />
           </div>
 
           {summary.count === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
-              <p className="text-sm font-medium text-slate-700">
+            <div className="rounded-2xl border border-dashed border-white/15 bg-ink-900/40 px-4 py-10 text-center">
+              <p className="text-sm font-medium text-slate-200">
                 Nothing recorded in {monthLabel(month)} yet.
               </p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-400">
                 The expense form arrives with the next change.
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="text-sm font-medium text-slate-700">
+            <div className="rounded-2xl border border-white/10 bg-ink-900/60 p-5 backdrop-blur-sm">
+              <h2 className="text-sm font-medium text-slate-200">
                 Spending by category
               </h2>
-              <ul className="mt-3 space-y-2">
+              <ul className="mt-4 space-y-3">
                 {summary.by_category.map((category) => (
                   <li key={category.id} className="flex items-center gap-3 text-sm">
-                    <span aria-hidden>{category.icon}</span>
-                    <span className="w-28 shrink-0 truncate text-slate-600">
+                    <span aria-hidden className="text-base">
+                      {category.icon}
+                    </span>
+                    <span className="w-28 shrink-0 truncate text-slate-400">
                       {category.name}
                     </span>
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
                       <span
                         className="block h-full rounded-full"
                         style={{
                           width: `${category.share}%`,
                           backgroundColor: category.color,
+                          boxShadow: `0 0 14px ${category.color}99`,
                         }}
                       />
                     </span>
-                    <span className="w-24 text-right font-medium tabular-nums text-slate-700">
+                    <span className="w-28 text-right font-medium tabular-nums text-slate-200">
                       {formatMoneyWithCurrency(category.total)}
                     </span>
                   </li>
@@ -161,7 +180,7 @@ function Dashboard() {
         </>
       ) : null}
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-slate-500">
         Next up: month switching, the six-month trend chart and the expense table.
       </p>
     </div>
