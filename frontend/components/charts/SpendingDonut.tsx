@@ -57,6 +57,16 @@ export default function SpendingDonut({
       <ul className="space-y-2">
         {data.map((category) => (
           <li key={category.id} className="flex items-center gap-2 text-sm">
+            {/* The colour key: without this the slices are impossible to map
+                back to a category. */}
+            <span
+              aria-hidden
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{
+                backgroundColor: category.color,
+                boxShadow: `0 0 8px ${category.color}80`,
+              }}
+            />
             <span aria-hidden>{category.icon}</span>
             <span className="flex-1 truncate text-slate-300">{category.name}</span>
             <span className="w-12 text-right text-xs tabular-nums text-slate-500">
