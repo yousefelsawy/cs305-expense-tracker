@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import AppShell from "@/components/AppShell";
+import MonthSelector from "@/components/MonthSelector";
 import RequireAuth, { useUser } from "@/components/RequireAuth";
+import DailyChart from "@/components/charts/DailyChart";
+import SpendingDonut from "@/components/charts/SpendingDonut";
+import TrendChart from "@/components/charts/TrendChart";
 import { ApiError, api } from "@/lib/api";
 import { currentMonth, formatMoneyWithCurrency, monthLabel } from "@/lib/format";
 import type { Summary } from "@/lib/types";
@@ -38,15 +42,34 @@ function StatCard({
   );
 }
 
+function Panel({
+  title,
+  children,
+  className = "",
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`flex flex-col rounded-2xl border border-white/10 bg-ink-900/60 p-5 backdrop-blur-sm ${className}`}
+    >
+      <h2 className="text-sm font-medium text-slate-200">{title}</h2>
+      <div className="mt-4 flex-1">{children}</div>
+    </section>
+  );
+}
+
 function Dashboard() {
   const user = useUser();
-  // Month switching arrives with the charts; for now this is always "today".
-  const [month] = useState(currentMonth);
 
-  // One state object keyed by month, so "loading" is derived instead of being
-  // set inside the effect (React's lint rules forbid setState in an effect
-  // body). Whenever the selected month changes, `state.month !== month` makes
-  // the screen show the skeleton until the matching response arrives.
+  // "Now" is captured once, so the arrows never navigate into the future.
+  const [maxMonth] = useState(currentMonth);
+  const [month, setMonth] = useState(currentMonth);
+
+  // One state object keyed by month: `loading` is derived from the mismatch,
+  // so the effect below never calls setState synchronously (React lint rule).
   const [state, setState] = useState<{
     month: string;
     summary: Summary | null;
@@ -82,19 +105,24 @@ function Dashboard() {
   const loading = !isCurrent;
   const summary = isCurrent ? state.summary : null;
   const error = isCurrent ? state.error : null;
+  const hasExpenses = (summary?.count ?? 0) > 0;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-50">
-          Hi,{" "}
-          <span className="bg-gradient-to-r from-neon-cyan via-sky-300 to-neon-violet bg-clip-text text-transparent">
-            {user.username}
-          </span>
-        </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Here is {monthLabel(month)} at a glance.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">
+            Hi,{" "}
+            <span className="bg-gradient-to-r from-neon-cyan via-sky-300 to-neon-violet bg-clip-text text-transparent">
+              {user.username}
+            </span>
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Here is {monthLabel(month)} at a glance.
+          </p>
+        </div>
+
+        <MonthSelector month={month} maxMonth={maxMonth} onChange={setMonth} />
       </div>
 
       {error ? (
@@ -107,13 +135,19 @@ function Dashboard() {
       ) : null}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              className="h-24 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"
-            />
-          ))}
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[0, 1, 2].map((index) => (
+              <div
+                key={index}
+                className="h-24 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"
+              />
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-5">
+            <div className="h-64 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04] lg:col-span-2" />
+            <div className="h-64 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04] lg:col-span-3" />
+          </div>
         </div>
       ) : summary ? (
         <>
@@ -136,53 +170,38 @@ function Dashboard() {
             />
           </div>
 
-          {summary.count === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-ink-900/40 px-4 py-10 text-center">
-              <p className="text-sm font-medium text-slate-200">
-                Nothing recorded in {monthLabel(month)} yet.
-              </p>
-              <p className="mt-1 text-sm text-slate-400">
-                The expense form arrives with the next change.
-              </p>
-            </div>
+          <div className={`grid gap-4 ${hasExpenses ? "lg:grid-cols-5" : ""}`}>
+            {hasExpenses ? (
+              <Panel title="Share by category" className="lg:col-span-2">
+                <SpendingDonut
+                  data={summary.by_category}
+                  total={summary.total}
+                />
+              </Panel>
+            ) : null}
+
+            {summary.trend.length > 0 ? (
+              <Panel
+                title="Last six months"
+                className={hasExpenses ? "lg:col-span-3" : ""}
+              >
+                <TrendChart data={summary.trend} selectedMonth={month} />
+              </Panel>
+            ) : null}
+          </div>
+
+          {hasExpenses ? (
+            <Panel title="Daily spending">
+              <DailyChart data={summary.by_day} />
+            </Panel>
           ) : (
-            <div className="rounded-2xl border border-white/10 bg-ink-900/60 p-5 backdrop-blur-sm">
-              <h2 className="text-sm font-medium text-slate-200">
-                Spending by category
-              </h2>
-              <ul className="mt-4 space-y-3">
-                {summary.by_category.map((category) => (
-                  <li key={category.id} className="flex items-center gap-3 text-sm">
-                    <span aria-hidden className="text-base">
-                      {category.icon}
-                    </span>
-                    <span className="w-28 shrink-0 truncate text-slate-400">
-                      {category.name}
-                    </span>
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                      <span
-                        className="block h-full rounded-full"
-                        style={{
-                          width: `${category.share}%`,
-                          backgroundColor: category.color,
-                          boxShadow: `0 0 14px ${category.color}99`,
-                        }}
-                      />
-                    </span>
-                    <span className="w-28 text-right font-medium tabular-nums text-slate-200">
-                      {formatMoneyWithCurrency(category.total)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <p className="rounded-2xl border border-dashed border-white/15 bg-ink-900/40 px-4 py-8 text-center text-sm text-slate-400">
+              Nothing recorded in {monthLabel(month)}. Use the arrows to look at
+              another month.
+            </p>
           )}
         </>
       ) : null}
-
-      <p className="text-xs text-slate-500">
-        Next up: month switching, the six-month trend chart and the expense table.
-      </p>
     </div>
   );
 }

@@ -96,4 +96,34 @@ This file is also raw material for the report's "problems found and fixed" secti
 
 - The palette is defined once in `app/globals.css` under `@theme`, so charts added later inherit the same colours.
 
+---
+
+## 2026-12-10 — Dashboard charts and month selector
+
+**Branch:** `feat/dashboard-charts`
+
+**Checked**
+
+- `npm run build` (5 routes) and `npm run lint` clean.
+- Captured three states headless: login, populated dashboard, empty month (June 2026, before the seeded data).
+- **No browser console errors** (the capture script now fails the run if any appear).
+- Month selector: forward arrow disabled on the current month; "This month" only shows when browsing backwards.
+- Empty month: stats show zeros, chart panels hide, one clear message — no broken charts.
+- Numbers cross-checked against the API: 7,704.00 total, 16 entries, 481.50 average, Rent 6,000.00 (77.9%).
+- Hover tooltips show the exact figure per bar/slice, formatted through the same money helpers.
+
+**Issues found and fixed**
+
+- **Donut legend clipped the amounts.** A side-by-side layout inside a 2/5-width panel left ~170px for the legend, so the money column was cut off. Fix: donut on top, full-width legend underneath.
+- **A hover tooltip was baked into the screenshot.** Recharts keeps the tooltip open while the pointer rests over a bar, and Playwright leaves the cursor where it last clicked. Fix: move the pointer to a corner before every capture.
+- **The daily chart was a line through days with no spending**, implying money moved on days that have no records. Fix: bars — each bar is a day that actually has an expense.
+- **Hydration warning while capturing.** Filling the login form before React finished hydrating produced a `caret-color` mismatch warning. It was a capture-timing artifact, not an app bug: the script now waits for `load` + 400 ms before typing, and the warning is gone.
+- **Capture script broke on its own success**: after the first target it stayed signed in, so `/login` redirected (correctly) to `/dashboard` and the form locator never became visible. The script now detects the redirect and continues.
+
+**Known gaps**
+
+- Day axis shows only days that have expenses (the API returns only those). Mentioned in the report as a possible improvement.
+- No client-side tests yet; the chart numbers are verified against the API by hand.
+
+
 
