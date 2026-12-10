@@ -125,5 +125,44 @@ This file is also raw material for the report's "problems found and fixed" secti
 - Day axis shows only days that have expenses (the API returns only those). Mentioned in the report as a possible improvement.
 - No client-side tests yet; the chart numbers are verified against the API by hand.
 
+---
+
+## 2026-12-10 — Expenses screen (table, filters, form, delete)
+
+**Branch:** `feat/expenses-screen`
+
+**Audited by:** separate audit subagent (fresh context, read-only), per the workflow in `AGENTS.md` §6.
+
+**Checked**
+
+- `manage.py test` — 12 tests green (added: default categories on register, PATCH into another user's category is rejected).
+- `npm run build` (6 routes) and `npm run lint` clean.
+- Captures: `expenses.png`, `expenses-form.png`; **no browser console errors**.
+- Ownership: list/detail/update/delete all filtered by `request.user`; `validate_category` covers PUT/PATCH, not just POST.
+- Race safety: results are keyed by the request, so fast filter changes cannot overwrite each other.
+
+**Findings from the audit and what was done**
+
+| Sev | Finding | Fix |
+|---|---|---|
+| High | Deleting the only row on page 2 made the refetch ask for `page=2`; DRF returns 404 "Invalid page" and the pagination controls vanish — a dead end. | Step back one page before refreshing when the deleted row was the last on its page. |
+| High | Clicking the dialog backdrop during a save closed it while the request still completed (delete looked cancelled but happened). | Backdrop and Escape are ignored while `saving` / `busy`. |
+| Medium | Category-load failures were swallowed into `[]`, leaving "Add expense" permanently disabled with no explanation. | `categoriesError` state, shown in an amber banner. |
+| Medium | Form labels had no `htmlFor`/`id`; no `aria-invalid`/`aria-describedby`. | Wired all four fields and their error messages. |
+| Medium | No Escape handling or initial focus in dialogs. | Escape closes (unless busy); the amount field is focused on open, the confirm button on delete. |
+| Medium | Registration was not atomic: the user row committed before the categories were created. | `@transaction.atomic` on the serializer's `create`. |
+| Medium | After saving, the month jumped but category/search filters stayed, so the new row could stay invisible. | Filters are cleared on save. |
+| Low | `Number()` + `toFixed(2)` rounded silently (`1.005 → 1.00`); `0.001` passed validation then 400'd. | Validate the typed string (`/^\d{1,8}(\.\d{1,2})?$/`) and send it verbatim. |
+| Low | Future dates accepted, stranding the view past the month selector's maximum. | `max={today}` on the date input plus a validation message. |
+| Low | Sign-out used `push`, so Back bounced through `/login`; nav markup duplicated; no `aria-current`. | `replace` on sign-out; one `NavLinks` component used twice; `aria-current="page"`. |
+| Low | Repeat per-row buttons had identical accessible names; `<th>` lacked `scope`. | `aria-label` with the row's amount/date; `scope="col"`. |
+| Low | Capture script's error message listed only the old targets. | Target list updated. |
+
+**Accepted / deferred**
+
+- `PAGE_SIZE = 20` duplicates the backend setting. Deriving it would need the API to publish it; noted for a later PR.
+- No client-side test runner yet; the flows are covered by the subagent review plus the capture run.
+
+
 
 
