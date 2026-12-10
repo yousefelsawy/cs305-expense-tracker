@@ -8,6 +8,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -38,8 +39,13 @@ class Category(models.Model):
         # create the same name twice. This is enforced by the database, not
         # only by the serializer, so it also holds for direct ORM writes.
         constraints = [
+            # Case-insensitive at the database level: "Food" and "food" would
+            # otherwise be two categories that look identical on the
+            # dashboard and in the expense dropdown.
             models.UniqueConstraint(
-                fields=["user", "name"], name="unique_category_name_per_user"
+                Lower("name"),
+                "user",
+                name="unique_category_name_per_user",
             )
         ]
         verbose_name_plural = "categories"

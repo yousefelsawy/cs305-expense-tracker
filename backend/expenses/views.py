@@ -101,10 +101,12 @@ class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
 
     def get_queryset(self):
-        # annotate() adds a SQL COUNT(...) so expense_count is one query,
-        # not one query per category (the classic N+1 problem).
-        return Category.objects.filter(user=self.request.user).annotate(
-            expense_count=Count("expenses")
+        # annotate() drops Meta.ordering, so the alphabetical order (and the
+        # stable pagination that depends on it) is requested explicitly.
+        return (
+            Category.objects.filter(user=self.request.user)
+            .annotate(expense_count=Count("expenses"))
+            .order_by("name", "id")
         )
 
     def perform_create(self, serializer):

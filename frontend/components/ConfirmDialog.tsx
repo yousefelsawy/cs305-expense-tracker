@@ -13,6 +13,7 @@ export default function ConfirmDialog({
   message,
   confirmLabel = "Delete",
   busy = false,
+  confirmDisabled = false,
   error,
   onConfirm,
   onCancel,
@@ -21,6 +22,8 @@ export default function ConfirmDialog({
   message: string;
   confirmLabel?: string;
   busy?: boolean;
+  /** Blocks the action when the user already knows it cannot succeed. */
+  confirmDisabled?: boolean;
   error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
@@ -68,6 +71,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
+            autoFocus={confirmDisabled}
             className="rounded-lg border border-white/15 px-3 py-1.5 text-sm font-medium text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
           >
             Cancel
@@ -75,8 +79,10 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={busy}
-            autoFocus
+            disabled={busy || confirmDisabled}
+            // A disabled button cannot take focus, so the safe action gets it
+            // when the destructive one is blocked.
+            autoFocus={!confirmDisabled}
             className="rounded-lg bg-rose-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:opacity-60"
           >
             {busy ? "Deleting…" : confirmLabel}

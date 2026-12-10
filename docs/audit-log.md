@@ -163,6 +163,40 @@ This file is also raw material for the report's "problems found and fixed" secti
 - `PAGE_SIZE = 20` duplicates the backend setting. Deriving it would need the API to publish it; noted for a later PR.
 - No client-side test runner yet; the flows are covered by the subagent review plus the capture run.
 
+---
+
+## 2026-12-10 — Category management (list, create, rename, recolour, delete)
+
+**Branch:** `feat/categories-screen`
+**Audited by:** separate audit subagent (fresh context, read-only).
+
+**Checked**
+
+- `manage.py test` — 20 tests green (added: alphabetical listing, `expense_count` on create, blank icon fallback, category IDOR).
+- `npm run build` (7 routes) and `npm run lint` clean; captures show no browser console errors.
+- Captures: `categories.png` (six cards with counts, active nav), `categories-form.png` (colour picker, palette, icon grid).
+- Delete protection: the UI disables "Delete" when a category has expenses, and the API still returns 400 if called directly.
+
+**Findings from the audit and what was done**
+
+| Sev | Finding | Fix |
+|---|---|---|
+| High | The edit dialog kept its first values: with no `key`, opening Edit on a second card could PATCH the wrong category with stale data. | `key={formFor.initial?.id ?? "new"}` so each dialog mounts fresh. |
+| Medium | `annotate(Count(...))` silently dropped `Meta.ordering`, so the list was unsorted and page boundaries unstable. | `.order_by("name", "id")` in the queryset. |
+| Medium | Case-insensitive duplicates were only stopped in the serializer; the DB constraint was exact, so "Food" and "food" could both exist. | `UniqueConstraint(Lower("name"), "user")` + migration `0002`; the friendly 400 message is kept. |
+| Medium | `validate_icon` was dead code — DRF rejected a blank string before validators ran. | `extra_kwargs = {"icon": {"allow_blank": True}}` so the default emoji actually applies. |
+| Medium | A created category omitted `expense_count`, which the TypeScript type requires. | `IntegerField(read_only=True, default=0)`. |
+| Low | After a refused delete the dialog showed a stale count. | Bump `refresh` in the catch block. |
+| Low | With `confirmDisabled`, `autoFocus` on a disabled button left focus nowhere. | Focus goes to Cancel when the destructive action is blocked. |
+| Low | The expense screen only fetched the first page of categories, so 21+ vanished from its dropdowns. | Shared `api.allCategories()` follows `next` links and both screens use it. |
+| Low | Colour group had no accessible name; the hex error was not linked to its input. | `<fieldset>`/`<legend>` plus `aria-invalid`/`aria-describedby`. |
+
+**Accepted / deferred**
+
+- Category colour changes do not retroactively recolour historical dashboard data — that is correct, it is the same category id.
+- No client-side test runner yet.
+
+
 
 
 

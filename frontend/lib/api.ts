@@ -132,13 +132,39 @@ export const api = {
   },
 
   // ----------------------------------------------------------- categories
-  categories(): Promise<Paginated<Category>> {
-    return request<Paginated<Category>>("/categories/");
+  categories(page = 1): Promise<Paginated<Category>> {
+    return request<Paginated<Category>>(
+      `/categories/${toQuery({ page: page > 1 ? page : undefined })}`,
+    );
+  },
+
+  /**
+   * Every category, following `next` links. The list endpoint is paginated,
+   * and the filter dropdowns must not silently lose category 21 onward.
+   */
+  async allCategories(): Promise<Category[]> {
+    const collected: Category[] = [];
+    for (let page = 1; page <= 50; page += 1) {
+      const response = await this.categories(page);
+      collected.push(...response.results);
+      if (!response.next) break;
+    }
+    return collected;
   },
 
   createCategory(input: { name: string; color?: string; icon?: string }): Promise<Category> {
     return request<Category>("/categories/", {
       method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateCategory(
+    id: number,
+    input: { name: string; color?: string; icon?: string },
+  ): Promise<Category> {
+    return request<Category>(`/categories/${id}/`, {
+      method: "PATCH",
       body: JSON.stringify(input),
     });
   },

@@ -4,6 +4,8 @@ They are also the validation layer: bad input (negative amounts, someone
 else's category) is rejected here with a 400 response, before it reaches the
 database.
 """
+import re
+
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import serializers
@@ -26,12 +28,45 @@ DEFAULT_CATEGORIES = [
 class CategorySerializer(serializers.ModelSerializer):
     """``expense_count`` is annotated by the view (see CategoryViewSet)."""
 
-    expense_count = serializers.IntegerField(read_only=True)
+    # default=0 keeps the key present on create, when no annotation ran.
+    expense_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Category
         fields = ["id", "name", "color", "icon", "expense_count", "created_at"]
         read_only_fields = ["id", "created_at"]
+        # Let validate_icon turn "" into the default emoji instead of DRF
+        # rejecting a blank string before validators run.
+        extra_kwargs = {"icon": {"allow_blank": True}}
+
+    def validate_name(self, value: str) -> str:
+        """Reject a duplicate name with a 400 instead of letting the database
+        raise an IntegrityError (which would become a 500)."""
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Give the category a name.")
+
+        request = self.context.get("request")
+        if request is not None:
+            duplicates = Category.objects.filter(
+                user=request.user, name__iexact=value
+            )
+            if self.instance is not None:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise serializers.ValidationError(
+                    "You already have a category with that name."
+                )
+        return value
+
+    def validate_color(self, value: str) -> str:
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            raise serializers.ValidationError("Use a hex colour like #22d3ee.")
+        return value.lower()
+
+    def validate_icon(self, value: str) -> str:
+        value = (value or "").strip()
+        return value or "💸"
 
 
 class ExpenseSerializer(serializers.ModelSerializer):
