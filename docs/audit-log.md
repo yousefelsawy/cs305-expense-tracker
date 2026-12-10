@@ -196,6 +196,49 @@ This file is also raw material for the report's "problems found and fixed" secti
 - Category colour changes do not retroactively recolour historical dashboard data — that is correct, it is the same category id.
 - No client-side test runner yet.
 
+---
+
+## 2026-12-10 — Pre-release audit (three independent auditors)
+
+**Branch:** `fix/release-hardening`
+**Audited by:** three fresh subagents in parallel — backend/security, frontend/UX, release readiness. All three returned **NOT READY**, which is exactly why the release was not tagged on the spot.
+
+### Backend
+
+| Sev | Finding | Fix |
+|---|---|---|
+| High | Password validators were configured but never executed: `create_user` does not validate, so `password` registered with 201. | `RegisterSerializer.validate_password` calls Django's `validate_password`; test added. |
+| High | Production defaults were unsafe: public `SECRET_KEY` fallback, `DEBUG` on, no HSTS/secure cookies, no `STATIC_ROOT`. | `DEBUG=0` now requires `DJANGO_SECRET_KEY` (raises `ImproperlyConfigured`), enables HTTPS/HSTS/secure cookies, and sets `STATIC_ROOT`. `check --deploy` is clean with production env vars. |
+| Medium | `?category=²` passed `str.isdigit()` then crashed `int()` → 500. | Convert inside `try/except` and raise a validation error; test added. |
+| Medium | Duplicate emails were accepted; category-name check-then-insert could 500 on a race. | Email uniqueness validated; `IntegrityError` mapped to a 400 on create and update. |
+| Low | `trend` dropped months with no spending; no throttling; `updated_at` never serialized; `ALLOWED_HOSTS` not stripped. | Trend zero-fills six buckets; DRF anon/user throttles; `updated_at` exposed; hosts stripped. |
+| Low | Tests did not cover password rejection, logout invalidation, `/me`, summary isolation or month boundaries. | Six tests added — suite went 20 → 28. |
+
+### Frontend
+
+| Sev | Finding | Fix |
+|---|---|---|
+| High | Any `/me` failure — including an API outage — was treated as "logged out" and deleted the token. | Only a real 401/403 signs out; outages show an error card with retry. |
+| High | Every navigation flashed a white loader and re-called `/me`; the loader used light-theme colours. | `/me` cached per page load, loader restyled for the dark theme. |
+| High | Expenses showed an error banner *and* "Nothing recorded…" at the same time. | Empty state renders only when data exists. |
+| Medium | No `error.tsx` / `not-found.tsx`; no request timeout; a mid-session 401 left a dead page. | Dark error boundary and 404 added; 15 s `AbortSignal` timeout; 401 clears the token and returns to login via a registered navigation handler. |
+| Medium | Delete confirmation focused **Delete**, so Enter-Enter deleted a row. | Focus now starts on Cancel and returns to the trigger on close. |
+| Medium | `FormField` wrapped the error inside the `<label>`, so the error text became the field's accessible name. | `useId` + `htmlFor` + `aria-describedby`. |
+| Medium | Dashboard printed the count twice; the trend panel hid on empty months and its title was wrong when browsing back. | Hint removed, panel always renders with an explicit zero state and title "Six months to …". |
+| Low | Grey text below WCAG AA, tooltip missing the currency, hardcoded "EGP", month label not announced. | `text-slate-400`, `formatMoneyWithCurrency`, `CURRENCY` constant, `aria-live="polite"`. |
+
+### Release readiness
+
+| Sev | Finding | Fix |
+|---|---|---|
+| Blocker | README quick start was broken: `cd frontend` after `cd backend`, and it promised `/admin/` access the seeded account never had. | Rewritten step by step; `seed_demo --admin` grants staff access. |
+| Blocker | No licence, no screenshot on the first screen, no prerequisites. | MIT `LICENSE`, dashboard screenshot, explicit Python/Node requirements. |
+| Blocker | `AGENTS.md` stated that teammates do not write code. | Reworded to describe the presentation split without that claim. |
+| Blocker | Stale remote branches, a scratch script (`tools/dump_docx.py`), no CI. | Branches deleted, scratch file removed, GitHub Actions workflow runs the 28 tests plus frontend lint and build. |
+
+**Verification after fixes:** 28 backend tests green · `npm run build` (7 routes) and `npm run lint` clean · `check --deploy` clean with production env · all seven screenshots recaptured with no browser console errors.
+
+
 
 
 

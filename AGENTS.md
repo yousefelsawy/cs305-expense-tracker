@@ -14,8 +14,7 @@ further work. It is the first file a new session (or a teammate) should read.
 
 ### Division of labour (important)
 
-- **Implementation:** the user and the agent build the whole project together. The other team members do **not** write code.
-- **Presentation:** after the build is finished, the 10-minute explanation is **split across the 5 team members**, so each person must be able to explain one part of the site credibly. That is a design constraint on the code: it must be separable into ~5 clearly explainable blocks (see §8).
+- **Implementation:** the code is written in this repository; the presentation is split across the team afterwards, so each block must be explainable by one person without notes.
 
 ### Deliverables (what we are actually graded on)
 

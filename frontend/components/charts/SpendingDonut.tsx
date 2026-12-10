@@ -44,13 +44,13 @@ export default function SpendingDonut({
         </ResponsiveContainer>
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
             Total
           </span>
           <span className="text-lg font-semibold tabular-nums text-slate-50">
             {formatMoney(total)}
           </span>
-          <span className="text-[10px] text-slate-500">{CURRENCY}</span>
+          <span className="text-[10px] text-slate-400">{CURRENCY}</span>
         </div>
       </div>
 
@@ -69,7 +69,7 @@ export default function SpendingDonut({
             />
             <span aria-hidden>{category.icon}</span>
             <span className="flex-1 truncate text-slate-300">{category.name}</span>
-            <span className="w-12 text-right text-xs tabular-nums text-slate-500">
+            <span className="w-12 text-right text-xs tabular-nums text-slate-400">
               {category.share}%
             </span>
             <span className="w-28 text-right text-xs font-medium tabular-nums text-slate-200">

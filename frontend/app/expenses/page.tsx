@@ -234,7 +234,7 @@ function ExpensesScreen() {
         ) : data && data.results.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-white/10 text-left text-[11px] uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-white/10 text-left text-[11px] uppercase tracking-wider text-slate-400">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">Date</th>
                   <th scope="col" className="px-4 py-3 font-medium">Category</th>
@@ -263,7 +263,7 @@ function ExpensesScreen() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-slate-300">
-                      {expense.note || <span className="text-slate-600">—</span>}
+                      {expense.note || <span className="text-slate-500">—</span>}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-slate-100">
                       {formatMoneyWithCurrency(Number(expense.amount))}
@@ -294,7 +294,7 @@ function ExpensesScreen() {
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : data ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-medium text-slate-200">
               {search || categoryId
@@ -315,10 +315,10 @@ function ExpensesScreen() {
               + Add expense
             </button>
           </div>
-        )}
+        ) : null}
 
         {data && data.results.length > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-xs text-slate-400">
             <span>
               Page {page} of {totalPages}
             </span>

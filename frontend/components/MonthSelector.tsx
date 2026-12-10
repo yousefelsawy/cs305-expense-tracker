@@ -34,7 +34,10 @@ export default function MonthSelector({
         ←
       </button>
 
-      <span className="min-w-40 text-center text-sm font-medium text-slate-200">
+      <span
+        aria-live="polite"
+        className="min-w-40 text-center text-sm font-medium text-slate-200"
+      >
         {monthLabel(month)}
       </span>
 

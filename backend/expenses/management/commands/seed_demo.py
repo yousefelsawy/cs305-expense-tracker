@@ -44,6 +44,11 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--username", default="demo")
         parser.add_argument("--password", default="demo12345")
+        parser.add_argument(
+            "--admin",
+            action="store_true",
+            help="Also grant staff/superuser so the demo account can open /admin/.",
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -54,6 +59,10 @@ class Command(BaseCommand):
             username=username, defaults={"email": f"{username}@example.com"}
         )
         user.set_password(options["password"])
+        # Off by default: a superuser demo account is a local convenience,
+        # not something a public deployment should hand out.
+        user.is_staff = bool(options["admin"])
+        user.is_superuser = bool(options["admin"])
         user.save()
 
         # Reset so the command can be re-run without duplicating rows.

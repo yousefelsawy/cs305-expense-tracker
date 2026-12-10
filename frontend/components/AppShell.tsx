@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { api } from "@/lib/api";
 import { clearToken } from "@/lib/token";
-import { useUser } from "./RequireAuth";
+import { forgetUser, useUser } from "./RequireAuth";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
@@ -60,6 +60,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       // Already invalid on the server? Clearing it locally is still correct.
     }
     clearToken();
+    forgetUser();
     // replace, not push: Back should not land on a page the user just left
     // by signing out.
     router.replace("/login");

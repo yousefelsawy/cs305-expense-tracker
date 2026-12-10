@@ -18,8 +18,11 @@ export default function HomePage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
-      Loading…
+    <div className="flex min-h-screen items-center justify-center bg-ink-950">
+      <div className="flex items-center gap-3 text-slate-400">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-neon-cyan" />
+        <span className="text-sm">Loading…</span>
+      </div>
     </div>
   );
 }

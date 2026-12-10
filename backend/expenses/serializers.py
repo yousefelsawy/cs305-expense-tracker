@@ -7,6 +7,7 @@ database.
 import re
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from rest_framework import serializers
 
@@ -86,8 +87,9 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "date",
             "note",
             "created_at",
+            "updated_at",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def validate_category(self, category: Category) -> Category:
         """Stop a user from filing an expense under someone else's category."""
@@ -101,10 +103,29 @@ class ExpenseSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
+    email = serializers.EmailField(required=False, allow_blank=True)
 
     class Meta:
         model = User
         fields = ["username", "email", "password"]
+
+    def validate_password(self, value: str) -> str:
+        """Run Django's configured password validators.
+
+        ``create_user`` hashes the password but does not validate it, so
+        without this the validators in settings would never run and
+        "password" would be accepted.
+        """
+        validate_password(value, self.instance)
+        return value
+
+    def validate_email(self, value: str) -> str:
+        value = value.strip()
+        if value and User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "An account with that email already exists."
+            )
+        return value
 
     # Atomic: if creating the default categories fails, the account is not
     # left behind half-built (a retry would then fail on "username exists").

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney } from "@/lib/format";
+import { formatMoneyWithCurrency } from "@/lib/format";
 
 type TooltipEntry = {
   name?: string | number;
@@ -48,7 +48,7 @@ export default function MoneyTooltip({
             />
             <span className="text-slate-400">{entry.name}</span>
             <span className="ml-auto font-medium tabular-nums">
-              {formatMoney(Number(entry.value ?? 0))}
+              {formatMoneyWithCurrency(Number(entry.value ?? 0))}
             </span>
           </p>
         );

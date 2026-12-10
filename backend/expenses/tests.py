@@ -250,3 +250,85 @@ class ExpenseApiTests(APITestCase):
 
         self.alice_food.refresh_from_db()
         self.assertEqual(self.alice_food.name, "Food")
+
+    # ---------------------------------------------------------------- auth
+    def test_weak_password_is_rejected(self):
+        response = self.client.post(
+            reverse("register"),
+            {"username": "weak", "email": "weak@example.com", "password": "password"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.data)
+        self.assertFalse(User.objects.filter(username="weak").exists())
+
+    def test_duplicate_email_is_rejected(self):
+        User.objects.create_user(
+            "existing", email="same@example.com", password="sup3r-secret-pw"
+        )
+        response = self.client.post(
+            reverse("register"),
+            {"username": "another", "email": "same@example.com", "password": "an0ther-secret"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("email", response.data)
+
+    def test_logout_invalidates_the_token(self):
+        self.login_as(self.alice)
+        self.assertEqual(self.client.get(reverse("me")).status_code, 200)
+
+        self.assertEqual(self.client.post(reverse("logout")).status_code, 204)
+        # The same header must now be refused.
+        self.assertEqual(self.client.get(reverse("me")).status_code, 401)
+
+    def test_me_returns_the_authenticated_user(self):
+        self.login_as(self.bob)
+        response = self.client.get(reverse("me"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["username"], "bob")
+
+    # ------------------------------------------------------------- summary
+    def test_summary_is_isolated_per_user(self):
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("30.00"),
+            date="2026-12-01",
+        )
+        Expense.objects.create(
+            user=self.bob, category=self.bob_food, amount=Decimal("42.00"),
+            date="2026-12-01",
+        )
+        self.login_as(self.alice)
+        response = self.client.get(reverse("summary"), {"month": "2026-12"})
+        self.assertEqual(response.data["total"], 30.0)
+
+    def test_summary_excludes_the_next_month(self):
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("10.00"),
+            date="2026-12-31",
+        )
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("99.00"),
+            date="2027-01-01",
+        )
+        self.login_as(self.alice)
+        response = self.client.get(reverse("summary"), {"month": "2026-12"})
+        self.assertEqual(response.data["total"], 10.0)
+
+    def test_trend_always_has_six_months_including_empty_ones(self):
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("10.00"),
+            date="2026-12-01",
+        )
+        self.login_as(self.alice)
+        response = self.client.get(reverse("summary"), {"month": "2026-12"})
+
+        trend = response.data["trend"]
+        self.assertEqual(len(trend), 6)
+        self.assertEqual(trend[0]["month"], "2026-07")
+        self.assertEqual(trend[-1]["month"], "2026-12")
+        self.assertEqual([row["total"] for row in trend[:-1]], [0.0] * 5)
+
+    def test_invalid_category_filter_is_a_400_not_a_500(self):
+        self.login_as(self.alice)
+        # "²" passes str.isdigit() but int() rejects it.
+        response = self.client.get(reverse("expense-list"), {"category": "²"})
+        self.assertEqual(response.status_code, 400)

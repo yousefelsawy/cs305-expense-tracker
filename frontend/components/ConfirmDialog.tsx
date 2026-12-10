@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Small confirmation dialog for destructive actions.
@@ -28,6 +28,15 @@ export default function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  // Focus starts on Cancel, never on Delete: a stray Enter must not destroy
+  // data. Focus also returns to whatever opened the dialog.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    cancelRef.current?.focus();
+    return () => previouslyFocused?.focus?.();
+  }, []);
+
   // Escape cancels — but never while the delete is already in flight.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -68,10 +77,10 @@ export default function ConfirmDialog({
 
         <div className="mt-6 flex justify-end gap-2">
           <button
+            ref={cancelRef}
             type="button"
             onClick={onCancel}
             disabled={busy}
-            autoFocus={confirmDisabled}
             className="rounded-lg border border-white/15 px-3 py-1.5 text-sm font-medium text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
           >
             Cancel
@@ -80,9 +89,6 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy || confirmDisabled}
-            // A disabled button cannot take focus, so the safe action gets it
-            // when the destructive one is blocked.
-            autoFocus={!confirmDisabled}
             className="rounded-lg bg-rose-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:opacity-60"
           >
             {busy ? "Deleting…" : confirmLabel}

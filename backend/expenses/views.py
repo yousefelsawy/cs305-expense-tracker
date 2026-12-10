@@ -14,6 +14,7 @@ read or edit user B's rows even by guessing IDs.
 from datetime import date
 from decimal import Decimal
 
+from django.db import IntegrityError
 from django.db.models import Count, ProtectedError, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
@@ -111,7 +112,22 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         # The owner comes from the authenticated request, never from the body.
-        serializer.save(user=self.request.user)
+        # The unique constraint can still fire if two requests race past the
+        # serializer's check; turn that into a normal 400, not a 500.
+        try:
+            serializer.save(user=self.request.user)
+        except IntegrityError:
+            raise ValidationError(
+                {"name": "You already have a category with that name."}
+            )
+
+    def perform_update(self, serializer):
+        try:
+            serializer.save()
+        except IntegrityError:
+            raise ValidationError(
+                {"name": "You already have a category with that name."}
+            )
 
     def destroy(self, request, *args, **kwargs):
         try:
@@ -146,9 +162,13 @@ class ExpenseViewSet(viewsets.ModelViewSet):
 
         category = self.request.query_params.get("category")
         if category:
-            if not category.isdigit():
+            # str.isdigit() also accepts Unicode digits such as "²", which
+            # int() then rejects — so convert and catch instead of trusting it.
+            try:
+                category_id = int(category)
+            except (TypeError, ValueError):
                 raise ValidationError({"category": "Use a numeric category id."})
-            queryset = queryset.filter(category_id=int(category))
+            queryset = queryset.filter(category_id=category_id)
 
         search = self.request.query_params.get("search")
         if search:
@@ -201,15 +221,25 @@ class SummaryView(APIView):
             .order_by("date")
         )
 
-        trend = (
-            Expense.objects.filter(
+        # Six buckets ending at the selected month, zeros included: otherwise
+        # a month without expenses disappears from the chart instead of
+        # showing as "nothing spent".
+        totals_by_month = {
+            row["month"]: float(row["total"])
+            for row in Expense.objects.filter(
                 user=request.user, date__gte=month_back(start, 5), date__lt=end
             )
             .annotate(month=TruncMonth("date"))
             .values("month")
             .annotate(total=Sum("amount"))
-            .order_by("month")
-        )
+        }
+        trend = [
+            {
+                "month": month_back(start, offset).strftime("%Y-%m"),
+                "total": totals_by_month.get(month_back(start, offset), 0.0),
+            }
+            for offset in range(5, -1, -1)
+        ]
 
         total_float = float(total)
         return Response(
@@ -235,9 +265,6 @@ class SummaryView(APIView):
                     {"date": row["date"].isoformat(), "total": float(row["total"])}
                     for row in by_day
                 ],
-                "trend": [
-                    {"month": row["month"].strftime("%Y-%m"), "total": float(row["total"])}
-                    for row in trend
-                ],
+                "trend": trend,
             }
         )
