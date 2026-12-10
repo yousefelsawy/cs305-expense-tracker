@@ -253,11 +253,15 @@ Each member owns one explainable block, so the 10-minute video divides cleanly:
 
 - [x] Project chosen (#22) and stack decided.
 - [x] Django project, models, migrations, admin, seed command.
-- [x] REST API: auth, categories, expenses, summary; 10 tests green; verified over HTTP.
-- [x] Next.js shell: API client, guard, login/register, dashboard stats (PR #1).
-- [x] Public repo with `main` + `dev`, first PR squash-merged.
-- [x] Headless screenshot pipeline.
-- [ ] Dashboard charts + month selector (PR #2).
-- [ ] Expenses screen: table, form, delete, filters (PR #3).
+- [x] REST API: auth, categories, expenses, summary; 20 tests green; verified over HTTP.
+- [x] Next.js shell: API client, guard, login/register (PR #1).
+- [x] Dark ink theme with neon accents (PR #2).
+- [x] Dashboard charts + month selector (PR #3).
+- [x] Donut legend colour key (PR #4).
+- [x] Expenses screen: table, filters, form, delete (PR #5).
+- [x] Category management: list, create, rename, recolour, guarded delete (PR #6).
 - [ ] `dev → main` release tagged `v0.1`.
 - [ ] Report, 1-minute video, 10-minute split presentation.
+
+Every merged feature has an `audit -> findings -> fixes` entry in `docs/audit-log.md`.
+
