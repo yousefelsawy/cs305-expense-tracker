@@ -108,6 +108,32 @@ def main() -> None:
             index += 1
             continue
 
+        # Pipe table: a header row, a separator row, then body rows.
+        if line.strip().startswith("|") and index + 1 < len(lines) and set(
+            lines[index + 1].strip()
+        ) <= set("|-: "):
+            flush()
+            rows = [line]
+            index += 1  # separator
+            while index + 1 < len(lines) and lines[index + 1].strip().startswith("|"):
+                index += 1
+                rows.append(lines[index])
+
+            def cells(row: str) -> list[str]:
+                return [cell.strip() for cell in row.strip().strip("|").split("|")]
+
+            table = document.add_table(rows=len(rows), cols=len(cells(rows[0])))
+            table.style = "Table Grid"
+            for row_number, row in enumerate(rows):
+                for column_number, value in enumerate(cells(row)):
+                    paragraph = table.cell(row_number, column_number).paragraphs[0]
+                    add_runs(paragraph, value)
+                    if row_number == 0:
+                        for run in paragraph.runs:
+                            run.bold = True
+            index += 1
+            continue
+
         stripped = line.strip()
 
         if stripped.startswith("### "):

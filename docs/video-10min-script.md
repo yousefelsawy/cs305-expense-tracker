@@ -1,0 +1,221 @@
+# 10-minute explanation video — solo script (English)
+
+You record this alone, screen and voice. The professor caps it at **10 minutes but rewards shorter**, so
+this script is built for **8:30**, with a marked cut list to reach ~7:00 if you speak slowly.
+
+Rule of thumb: **never read the code out loud**. Point at it, name the idea, move on.
+
+---
+
+## Before you hit record
+
+1. Both servers running, demo data seeded, signed out:
+   ```powershell
+   cd backend
+   ..\.venv\Scripts\python.exe manage.py seed_demo
+   ..\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+   # second terminal
+   cd frontend
+   npm run dev
+   ```
+2. Open these tabs **in this order** so you can switch with `Ctrl+Tab`:
+   1. `http://localhost:3000/login`
+   2. `http://localhost:3000/dashboard`
+   3. `backend/expenses/models.py` in your editor
+   4. `backend/expenses/views.py`
+   5. `backend/expenses/serializers.py`
+   6. `http://127.0.0.1:8000/api/expenses/` (browsable API, after logging into `/admin/`)
+   7. GitHub repository page
+3. Editor: large font (16–18 pt), no minimap, no AI assistant panel visible.
+4. Record at 1080p. One take per beat is fine — you can stitch 5 clips.
+5. Speak slightly slower than feels natural. Pause before switching tabs.
+
+---
+
+## Beat 1 — Intro (0:00 – 0:40)
+
+**On screen:** the login page.
+
+**Say:**
+> "Hi, I'm Youssef Elsawy from group five. This is our project for CS305, project twenty-two: an expense
+> tracker with categories, monthly totals and charts.
+>
+> It is a Django REST API with a Next.js React front end. Over the next eight minutes I'll show what it
+> does, then how the data is modelled, how the API works, how security is enforced, how the charts are
+> computed, and finally the testing and release process. Everything is on GitHub."
+
+---
+
+## Beat 2 — What it does (0:40 – 1:50)
+
+**On screen:** log in (`demo` / `demo12345`) → dashboard.
+
+**Say:**
+> "This is the dashboard. Seven thousand seven hundred and four pounds this month, sixteen entries, an
+> average of four hundred and eighty-one.
+>
+> The donut shows the share of each category — rent is seventy-seven percent — and the legend gives the
+> exact number, not just the colour. Below, six months of history, and at the bottom, spending per day.
+>
+> If I go back a month with the arrows… the whole screen reloads for September. This is one API request,
+> not a page refresh."
+
+**Then:** switch to **Expenses**, add one expense (`250`, Food, today, "demo"), show it appear, delete it
+and cancel the dialog.
+
+**Say:**
+> "Expenses: filterable by month, category and text, paginated, with a create and edit dialog. Deleting
+> asks for confirmation — and notice the confirmation focuses *Cancel*, not Delete."
+
+**Then:** switch to **Categories** for three seconds.
+
+**Say:**
+> "And categories, where each user can rename and recolour their own."
+
+---
+
+## Beat 3 — Data model (1:50 – 3:20)
+
+**On screen:** `backend/expenses/models.py`.
+
+**Say:**
+> "Two tables plus Django's user table. A Category belongs to one user, and has a name, a colour and an
+> emoji — the colour and emoji are what the charts use. An Expense belongs to one user and one category,
+> with an amount, a date and a note.
+>
+> Three decisions matter here. First, the amount is a decimal with two places, not a float, because money
+> must not round the way binary floats do.
+>
+> Second, category names are unique per user, ignoring case — this constraint. You cannot have 'Food'
+> and 'food', but every user can have their own 'Food'. And note that this is enforced by the database,
+> not only by the API, because the API is not the only way to write: the admin writes too.
+>
+> Third, the category foreign key uses `PROTECT`. If a category still has expenses, deleting it fails.
+> We deliberately do not let a delete silently destroy somebody's records.
+>
+> These models became real tables through migrations, which are committed like code."
+
+**On screen (optional, 10 s):** the migration file, then `manage.py showmigrations expenses`.
+
+---
+
+## Beat 4 — The API (3:20 – 4:50)
+
+**On screen:** `backend/expenses/views.py`, then `serializers.py`.
+
+**Say:**
+> "The API lives under `/api/`. For the two models we use DRF viewsets: list, create, read, update and
+> delete are generated from about ten lines. For everything that is not plain CRUD — registration,
+> logout, 'who am I', and the dashboard summary — the view is written by hand.
+>
+> Filters are query parameters: `?month=2026-12`, `?category=3`, `?search=coffee`. Pagination is twenty
+> per page.
+>
+> Validation lives in the serializers. This one — `validate_category` — refuses an expense filed under
+> another user's category, and it runs on create *and* on update. Errors come back as a four hundred with
+> a message per field."
+
+**Then:** the browsable API tab. Open `/api/expenses/?month=2026-12`, then `/api/summary/?month=2026-12`.
+
+**Say:**
+> "The browsable API is generated by DRF, so you can explore the endpoints without Postman. And this is
+> the one endpoint the dashboard calls: month total, count, average, per-category share, per-day series
+> and six months of trend."
+
+---
+
+## Beat 5 — Security (4:50 – 6:10)
+
+**On screen:** `views.py`, then the browser with DevTools → Network → one request's headers.
+
+**Say:**
+> "Passwords are hashed by Django, and the validators actually run — registering the word 'password' is
+> rejected. Signing in returns a random token; the browser sends it in this header. Signing out deletes
+> the token on the server, so a copied token stops working.
+>
+> The important line is here: every queryset starts with `filter(user=request.user)`. If I ask for
+> somebody else's expense id, it is not in my queryset, so the answer is four-oh-four. We do not fetch
+> data and then check permission — the data we are allowed to see *is* the query.
+>
+> On the front end there is a guard that asks 'who am I' before rendering a protected page. It only signs
+> you out on a four-oh-one or four-oh-three. If the server is simply down, it shows a retry card instead,
+> because an outage is not a logout. We learned that the hard way."
+
+---
+
+## Beat 6 — Charts (6:10 – 7:30)
+
+**On screen:** `/api/summary/` JSON, then the dashboard with a tooltip.
+
+**Say:**
+> "The dashboard does not download expenses and add them up in JavaScript. The database does the
+> arithmetic: `SUM` grouped by category, by day, by month. The browser receives five small arrays.
+>
+> On the front end, Recharts draws them. The donut uses each category's colour, the trend highlights the
+> selected month in cyan, and the daily chart uses bars rather than a line — because days without spending
+> have no row in the data, and a line would draw a slope through them and imply money moved when it did
+> not.
+>
+> The six-month trend is built server-side as exactly six buckets, zeros included, so an empty month
+> appears as zero instead of disappearing."
+
+---
+
+## Beat 7 — Tests and release (7:30 – 8:30)
+
+**On screen:** GitHub repository → Actions tab → the green run → Releases.
+
+**Say:**
+> "The backend has twenty-eight automated tests. The interesting ones are not the happy paths: a second
+> user cannot read, edit or delete another user's data — that returns four-oh-four; a category with
+> expenses cannot be deleted; weak passwords are rejected; logging out invalidates the token.
+>
+> Before releasing, we ran three audits — backend, front end, and the repository itself — and they found
+> real bugs. For example, the password validators were configured but never executed, so 'password' was
+> accepted. The log of every finding and fix is in the repository, in `docs/audit-log.md`.
+>
+> GitHub Actions now runs the tests plus the front-end build on every push, and the project is released as
+> version zero point one."
+
+---
+
+## Beat 8 — Close (8:30 – 9:00)
+
+**On screen:** dashboard, still.
+
+**Say:**
+> "To summarise: two tables with the rules in the database, a REST API that only ever answers about your
+> own data, a dashboard computed in SQL, and a front end with real loading, empty and error states.
+>
+> The code, the screenshots and the audit log are on GitHub at yousef-selawy slash c-s-three-oh-five
+> expense tracker. Thank you for watching."
+
+---
+
+## If you are running long — cut list
+
+Cut in this order until you are under 8 minutes:
+
+1. The categories screen in Beat 2 (saves ~10 s).
+2. The browsable-API demo in Beat 4 — keep only the summary JSON (saves ~25 s).
+3. The migration mention in Beat 3 (saves ~15 s).
+4. Beat 7's audit story — keep one sentence (saves ~30 s).
+
+Do **not** cut Beat 3 (data model) or Beat 5 (security). Those are what distinguishes the project.
+
+## If something breaks while recording
+
+- **Page fails to load:** say "the API is restarting", wait 3 seconds, retry. If it persists, stop the
+  take — do not narrate debugging.
+- **Wrong month on the dashboard:** click "This month", continue.
+- **You forget your next line:** stop. Re-record from the start of that beat. You are stitching clips
+  anyway.
+- **Numbers differ from the script** (for example the total): say your number, not the script's. The demo
+  data is deterministic, but a stray edit changes it.
+
+## Editing
+
+- Cut pauses, not content. Keep at most 0.5 s of silence between beats.
+- No background music. No transitions.
+- Add a small lower-third on Beat 1 with your name, ID and group.
+- Export 1080p, name it `CS305-expense-tracker-explanation.mp4`.

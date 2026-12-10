@@ -1,10 +1,16 @@
-# 10-minute presentation — script, split, and speaker notes
+# Live team presentation — draft split (to be written later)
+
+> **Status:** this is the five-block split for the **live team presentation**, kept as a starting point.
+> The recorded 10-minute explanation is Youssef's solo video and lives in
+> [`video-10min-script.md`](video-10min-script.md) (English) and
+> [`video-10min-script.ar.md`](video-10min-script.ar.md) (Egyptian Arabic).
+> The live script will be written last, on request; the split and the Q&A bank below still apply.
+
+The purpose of this split is that each person owns one part of the repository, so nobody has to defend
+code they did not touch.
 
 Five blocks, one per team member, each about **1 minute 40**. Plus a 30-second intro and a
 40-second close. Total ≈ 9:30, leaving room to breathe.
-
-**The split is also the code split**: each person owns one part of the repository, so nobody has to
-defend code they did not touch.
 
 | # | Block | Owner | Files | Time |
 |---|---|---|---|---|
