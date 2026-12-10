@@ -4,7 +4,7 @@ Everything needed to hand the project in, in one place.
 
 | Deliverable | File | Notes |
 |---|---|---|
-| **Written part** (title, introduction, overview, steps, code) | [`report.md`](report.md) · [`report.docx`](report.docx) | The `.docx` is generated from the markdown; regenerate with `python tools/report_to_docx.py` |
+| **Written part** (title, introduction, overview, steps, code) | [`report.md`](report.md) · `report.docx` | The `.docx` is generated locally with `python tools/report_to_docx.py` and is intentionally **not committed** (it is a build artefact, and `.docx` is gitignored alongside the course handouts) |
 | **1-minute demo video** | [`video-1min-script.md`](video-1min-script.md) | Shot list, captions, recording setup |
 | **10-minute explanation** | [`presentation-10min.md`](presentation-10min.md) | Five-block split, speaker notes per person, Q&A bank |
 | **Release notes** | [`release-v0.1.md`](release-v0.1.md) | Also published on GitHub |
