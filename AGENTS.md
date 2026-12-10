@@ -1,6 +1,7 @@
 # AGENTS.md — how we work in this repo
 
-Living document. Update it when a rule changes; it is the first file a new session (or a teammate) should read.
+Living document. **Every new working rule agreed in conversation is written here in the same turn**, before any
+further work. It is the first file a new session (or a teammate) should read.
 
 ## 1. The project
 
@@ -8,7 +9,7 @@ Living document. Update it when a rule changes; it is the first file a new sessi
 - **Assignment:** project **#22 — Expense Tracker** from `Projects List.docx` (the "hard" tier, 21–30).
 - **Marks:** hard project = **15** of the 25 project/assignment marks (≈15% of the course).
 - **Required feature text:** *"Expense tracker: categories, monthly totals, and charts, exposed through a REST API with a React front end."*
-- **Stack:** Django 5.2 + Django REST Framework (backend, SQLite) and Next.js (React front end).
+- **Stack:** Django 5.2 + Django REST Framework (backend, SQLite) and Next.js 16 (React 19 front end).
 - **Team:** 5 students.
 
 ### Division of labour (important)
@@ -32,6 +33,8 @@ The written part and the videos are deliverables in their own right, not afterth
 4. **Public GitHub repository**, single repo containing backend + frontend.
 5. **Never commit**: `.venv/`, `node_modules/`, `db.sqlite3`, `.env`, secrets, `__pycache__`, `.next/`.
 6. **No dead code and no half-features on `main`.** If it is not finished, it stays on its feature branch.
+7. **Both dev servers stay running in background jobs** when work finishes (see §3), so the user can open the app without starting anything.
+8. **Every front-end feature ends with a screenshot pasted into the final reply** (see §6), captured with the headless browser — never claim a screen looks right without looking at it.
 
 ## 3. Environment facts (already set up)
 
@@ -43,7 +46,9 @@ The written part and the videos are deliverables in their own right, not afterth
 | DRF | 3.16.1 |
 | Backend folder | `backend/` (settings module `config`) |
 | Database | `backend/db.sqlite3` (local, git-ignored) |
-| Frontend | `frontend/` (Next.js, client-side React) |
+| Frontend | `frontend/` (Next.js 16 App Router, client-side React + Tailwind 4, npm) |
+| Screenshot tool | `tools/screenshots/` (Playwright, headless Chromium) |
+| Screenshots out | `docs/screenshots/*.png` (committed — used in the report and PRs) |
 | Backend URL | http://127.0.0.1:8000 |
 | Frontend URL | http://localhost:3000 |
 | GitHub (public) | https://github.com/yousefelsawy/cs305-expense-tracker |
@@ -61,17 +66,30 @@ cd backend
 
 # frontend
 cd frontend
-npm run dev
+npm run dev        # http://localhost:3000
+npm run build      # compile + type-check + prerender
+npm run lint
+
+# screenshots (both servers must be running, demo data seeded)
+node tools/screenshots/capture.mjs dashboard
 ```
 
 Demo account created by `seed_demo`: **demo / demo12345** (105 expenses over six months, deterministic).
 
+### Servers run as background jobs
+
+When a turn ends, leave **both** servers running as background jobs:
+`manage.py runserver 127.0.0.1:8000` and `npm run dev` (port 3000). The user opens them directly; do not make
+them start anything by hand. Before starting, check for an already-running job to avoid "port already in use".
+
 ### Environment gotchas (learned the hard way — do not rediscover)
 
 - **Package installs need approval.** The sandbox blocks `pip`/`npm` writes to their own temp dirs; an escalated one-shot run is required. Do not recreate `.venv` (its `ensurepip` step fails under the sandbox).
+- **`npm run build` / `npm run dev` need a wider run**: Next.js spawns workers and the sandbox reports `spawn EPERM`. The same applies to Playwright launching Chromium.
 - **`TruncDate()` on a `DateField` crashes SQLite** (`user-defined function raised exception`): Django's UDF calls `date.replace(tzinfo=...)`. Group by the plain `date` column instead. `TruncMonth()` is fine.
 - **Emoji look garbled in the Windows console** — that is console encoding, not the data. Check the browser/JSON, not the terminal.
 - Files under `G:\yosef\Projects\web-university-project-fall-2026` may need the ACL repair (already applied once).
+- **React 19 lint rule `react-hooks/set-state-in-effect`**: no `setState` directly in an effect body. Derive loading state or set it from promise callbacks.
 
 ### Pushing to GitHub (sandbox workaround)
 
@@ -96,8 +114,12 @@ backend/
   config/            settings, root urls, wsgi/asgi
   expenses/          models, serializers, views, urls, admin, tests, migrations
     management/commands/seed_demo.py
-frontend/            Next.js app (to be built)
-docs/                report material, audit log, screenshots, diagrams
+frontend/
+  app/               routes: /, /login, /register, /dashboard
+  components/        RequireAuth, AppShell, AuthLayout, FormField
+  lib/               api.ts, token.ts, types.ts, format.ts
+tools/screenshots/   Playwright capture script (not part of the app)
+docs/                audit log, screenshots, report material
 .venv/
 AGENTS.md  README.md  .gitignore
 ```
@@ -114,7 +136,7 @@ Rules:
 
 1. Never commit directly to `main`. Keep `dev` green.
 2. Small commits, imperative subject, Conventional-Commits style: `feat(api): add summary endpoint`, `fix(ui): show error when amount is empty`.
-3. Every feature branch ends in a **pull request into `dev`** with: what changed, how it was tested, screenshots for UI changes, and any follow-ups.
+3. Every feature branch ends in a **pull request into `dev`** with: what changed, how it was tested, a screenshot for UI changes, and any follow-ups.
 4. Squash-merge the PR; delete the branch after merge.
 5. `dev` → `main` only when the milestone is demo-able end to end; tag it.
 6. Commit messages and PRs are in English.
@@ -130,7 +152,8 @@ Which requirement / rubric line it serves.
 
 ## How tested
 - [ ] `manage.py test` green
-- [ ] manual check in browser (screenshot)
+- [ ] `npm run build` + `npm run lint` green
+- [ ] screenshot captured and attached
 - [ ] permission check with a second user
 - [ ] error/empty state checked
 
@@ -151,8 +174,23 @@ A feature is done only when **all** of these hold:
 - [ ] **Code quality:** no dead code, no debug `print`/`console.log`, consistent naming, docstrings/comments where the logic is not obvious.
 - [ ] **Docs:** README / API table / report steps updated.
 - [ ] **Git:** committed on a feature branch, PR opened into `dev`, CI/manual checks listed.
+- [ ] **Screenshot:** captured with the headless browser and pasted into the final reply.
 
 Record each audit in `docs/audit-log.md` (one entry per feature: date, branch/PR, what was checked, issues found and fixed).
+
+### Visual verification (screenshots)
+
+The agent has no eyes on the desktop, so every front-end change is checked the same way:
+
+1. Both servers running; demo data seeded (`manage.py seed_demo`).
+2. `node tools/screenshots/capture.mjs dashboard` (or `login`, `expenses`) — headless Chromium logs in as the
+   demo user and writes a full-page PNG to `docs/screenshots/<name>.png`.
+3. Look at the PNG with `read_image` **before** calling the feature done. A blank or broken render is a bug.
+4. Paste it into the final reply with `![name](docs/screenshots/<name>.png)` so the user sees the result immediately.
+5. Commit the PNG: it is also the screenshot required by the PR and the report.
+
+If the capture script itself fails (server down, selector changed), fix the script — never ship a front-end change
+without a screenshot.
 
 ## 7. API contract (keep in sync with the code)
 
@@ -179,6 +217,7 @@ Filters on `/api/expenses/`: `?month=YYYY-MM`, `?category=<id>`, `?search=<text>
 - Validation lives in serializers; business rules that must always hold live in the model (DB constraints).
 - Aggregates are computed in SQL (`Sum`, `annotate`), not by downloading rows into Python/JS.
 - Front end: no business logic duplicated in React — it renders what the API returns.
+- All HTTP goes through `frontend/lib/api.ts`; components never call `fetch` directly.
 - Small functions with one reason to change; comments explain *why*, not *what*.
 
 ### Presentation split (fill in before the video)
@@ -196,7 +235,10 @@ Each member owns one explainable block, so the 10-minute video divides cleanly:
 - [x] Project chosen (#22) and stack decided.
 - [x] Django project, models, migrations, admin, seed command.
 - [x] REST API: auth, categories, expenses, summary; 10 tests green; verified over HTTP.
-- [ ] Next.js front end (auth screens, dashboard, expense CRUD, charts).
-- [ ] Audit pass + README + docs.
-- [ ] Git remote, PRs, `main`/`dev` release.
+- [x] Next.js shell: API client, guard, login/register, dashboard stats (PR #1).
+- [x] Public repo with `main` + `dev`, first PR squash-merged.
+- [x] Headless screenshot pipeline.
+- [ ] Dashboard charts + month selector (PR #2).
+- [ ] Expenses screen: table, form, delete, filters (PR #3).
+- [ ] `dev → main` release tagged `v0.1`.
 - [ ] Report, 1-minute video, 10-minute split presentation.
