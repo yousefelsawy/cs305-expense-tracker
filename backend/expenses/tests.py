@@ -54,6 +54,35 @@ class ExpenseApiTests(APITestCase):
         self.assertTrue(response.data["token"])
         self.assertTrue(User.objects.filter(username="carol").exists())
 
+    def test_register_gives_the_new_user_default_categories(self):
+        self.client.post(
+            reverse("register"),
+            {"username": "dave", "email": "dave@example.com", "password": "an0ther-secret"},
+        )
+        dave = User.objects.get(username="dave")
+        categories = Category.objects.filter(user=dave)
+        self.assertEqual(categories.count(), 6)
+        self.assertEqual(
+            set(categories.values_list("name", flat=True)),
+            {"Food", "Groceries", "Transport", "Rent", "Entertainment", "Health"},
+        )
+        # Nobody else's categories are touched.
+        self.assertEqual(Category.objects.filter(user=self.alice).count(), 2)
+
+    def test_cannot_move_an_expense_into_another_users_category(self):
+        expense = Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("10.00"),
+            date="2026-12-01",
+        )
+        self.login_as(self.alice)
+        response = self.client.patch(
+            reverse("expense-detail", args=[expense.id]),
+            {"category": self.bob_food.id},
+        )
+        self.assertEqual(response.status_code, 400)
+        expense.refresh_from_db()
+        self.assertEqual(expense.category_id, self.alice_food.id)
+
     # ---------------------------------------------------------- isolation
     def test_user_only_sees_their_own_expenses(self):
         Expense.objects.create(
