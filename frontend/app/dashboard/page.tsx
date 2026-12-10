@@ -160,7 +160,6 @@ function Dashboard() {
             <StatCard
               label="Expenses recorded"
               value={String(summary.count)}
-              hint={summary.count === 1 ? "1 entry" : `${summary.count} entries`}
               accent="violet"
             />
             <StatCard
@@ -180,14 +179,18 @@ function Dashboard() {
               </Panel>
             ) : null}
 
-            {summary.trend.length > 0 ? (
-              <Panel
-                title="Last six months"
-                className={hasExpenses ? "lg:col-span-3" : ""}
-              >
+            <Panel
+              title={`Six months to ${monthLabel(month)}`}
+              className={hasExpenses ? "lg:col-span-3" : ""}
+            >
+              {summary.trend.some((row) => row.total > 0) ? (
                 <TrendChart data={summary.trend} selectedMonth={month} />
-              </Panel>
-            ) : null}
+              ) : (
+                <p className="py-16 text-center text-sm text-slate-400">
+                  No spending in these six months yet.
+                </p>
+              )}
+            </Panel>
           </div>
 
           {hasExpenses ? (

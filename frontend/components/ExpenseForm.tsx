@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ApiError, api } from "@/lib/api";
-import { todayIso } from "@/lib/format";
+import { CURRENCY, todayIso } from "@/lib/format";
 import type { Category, Expense } from "@/lib/types";
 
 const controlClass =
@@ -122,7 +122,7 @@ export default function ExpenseForm({
               htmlFor="expense-amount"
               className="mb-1.5 block text-sm font-medium text-slate-300"
             >
-              Amount (EGP)
+              Amount ({CURRENCY})
             </label>
             <input
               id="expense-amount"

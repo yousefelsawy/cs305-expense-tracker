@@ -28,13 +28,17 @@ Demo login: **demo / demo12345** (after `manage.py seed_demo`).
 |---|---|
 | `app/page.tsx` | entry redirect (token → dashboard, else login) |
 | `app/login`, `app/register` | auth screens |
-| `app/dashboard` | signed-in home |
+| `app/dashboard` | stats, category donut, six-month trend, daily bars |
+| `app/expenses` | table, filters, create/edit dialog, delete |
+| `app/categories` | category cards, create/edit dialog, guarded delete |
+| `app/error.tsx`, `app/not-found.tsx` | route error boundary and 404 |
 | `components/RequireAuth.tsx` | route guard + `useUser()` |
-| `components/AppShell.tsx` | header, sign-out, page frame |
+| `components/AppShell.tsx` | header, nav, sign-out, page frame |
+| `components/charts/` | donut, trend, daily bars, shared tooltip |
 | `lib/api.ts` | the only place that calls `fetch` |
 | `lib/token.ts` | token in localStorage |
 | `lib/types.ts` | API response types |
-| `lib/format.ts` | money and month formatting |
+| `lib/format.ts` | money, month and date formatting |
 
 ## Configuration
 

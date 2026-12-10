@@ -10,7 +10,7 @@
  * Components never call `fetch` directly, so the API contract lives in one
  * file instead of being re-invented in every page.
  */
-import { getToken } from "./token";
+import { clearToken, getToken } from "./token";
 import type {
   AuthResponse,
   Category,
@@ -43,6 +43,16 @@ export class ApiError extends Error {
   get isAuthError(): boolean {
     return this.status === 401 || this.status === 403;
   }
+}
+
+/**
+ * The API layer must not import the router, so the app registers what to do
+ * when a token turns out to be dead (expired, or revoked in another tab).
+ */
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
 }
 
 function parseErrorBody(body: unknown, status: number): ApiError {
@@ -81,8 +91,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
-  } catch {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      headers,
+      // A hung server must not leave the UI spinning forever.
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (caught) {
+    if (caught instanceof DOMException && caught.name === "TimeoutError") {
+      throw new ApiError(0, "The server took too long to answer. Try again.");
+    }
     throw new ApiError(
       0,
       "Cannot reach the API. Is the Django server running on port 8000?",
@@ -94,7 +112,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const text = await response.text();
   const body: unknown = text ? JSON.parse(text) : null;
 
-  if (!response.ok) throw parseErrorBody(body, response.status);
+  if (!response.ok) {
+    // A token that expired or was revoked in another tab would otherwise
+    // leave a dead page behind: drop it and let the app navigate away.
+    if (response.status === 401 && getToken()) {
+      clearToken();
+      onUnauthorized?.();
+    }
+    throw parseErrorBody(body, response.status);
+  }
   return body as T;
 }
 
