@@ -1,0 +1,186 @@
+# AGENTS.md — how we work in this repo
+
+Living document. Update it when a rule changes; it is the first file a new session (or a teammate) should read.
+
+## 1. The project
+
+- **Course:** CS305 — Web Programming, Fall 2026.
+- **Assignment:** project **#22 — Expense Tracker** from `Projects List.docx` (the "hard" tier, 21–30).
+- **Marks:** hard project = **15** of the 25 project/assignment marks (≈15% of the course).
+- **Required feature text:** *"Expense tracker: categories, monthly totals, and charts, exposed through a REST API with a React front end."*
+- **Stack:** Django 5.2 + Django REST Framework (backend, SQLite) and Next.js (React front end).
+- **Team:** 5 students.
+
+### Division of labour (important)
+
+- **Implementation:** the user and the agent build the whole project together. The other team members do **not** write code.
+- **Presentation:** after the build is finished, the 10-minute explanation is **split across the 5 team members**, so each person must be able to explain one part of the site credibly. That is a design constraint on the code: it must be separable into ~5 clearly explainable blocks (see §8).
+
+### Deliverables (what we are actually graded on)
+
+1. **Written part** — Title, Introduction, Overview, Steps, Code.
+2. **1-minute short video** — the app in action.
+3. **Explanation video, ≤10 minutes** — how it works, split across the team.
+
+The written part and the videos are deliverables in their own right, not afterthoughts. Code that cannot be explained on camera is not finished.
+
+## 2. Non-negotiables
+
+1. **The user must understand every part.** For each file or feature: what it does, why it is written that way, and how to demo it. No unexplained magic, no copy-pasted incantations.
+2. **Deep audit for every feature before "done".** Not just "it renders" — permissions, validation, error paths, empty states, loading states, tests. Use the checklist in §6.
+3. **Git is part of the work, not a formality.** Branch per feature, reviewed PR into `dev`, `main` only holds working releases.
+4. **Public GitHub repository**, single repo containing backend + frontend.
+5. **Never commit**: `.venv/`, `node_modules/`, `db.sqlite3`, `.env`, secrets, `__pycache__`, `.next/`.
+6. **No dead code and no half-features on `main`.** If it is not finished, it stays on its feature branch.
+
+## 3. Environment facts (already set up)
+
+| Thing | Where / value |
+|---|---|
+| Python | 3.14.2, interpreter `py -3.14` |
+| Virtualenv | `.venv/` at repo root (already created and populated) |
+| Django | 5.2.20 (LTS) |
+| DRF | 3.16.1 |
+| Backend folder | `backend/` (settings module `config`) |
+| Database | `backend/db.sqlite3` (local, git-ignored) |
+| Frontend | `frontend/` (Next.js, client-side React) |
+| Backend URL | http://127.0.0.1:8000 |
+| Frontend URL | http://localhost:3000 |
+
+### Commands
+
+```powershell
+# backend
+cd backend
+..\.venv\Scripts\python.exe manage.py migrate
+..\.venv\Scripts\python.exe manage.py seed_demo
+..\.venv\Scripts\python.exe manage.py test
+..\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+
+# frontend
+cd frontend
+npm run dev
+```
+
+Demo account created by `seed_demo`: **demo / demo12345** (105 expenses over six months, deterministic).
+
+### Environment gotchas (learned the hard way — do not rediscover)
+
+- **Package installs need approval.** The sandbox blocks `pip`/`npm` writes to their own temp dirs; an escalated one-shot run is required. Do not recreate `.venv` (its `ensurepip` step fails under the sandbox).
+- **`TruncDate()` on a `DateField` crashes SQLite** (`user-defined function raised exception`): Django's UDF calls `date.replace(tzinfo=...)`. Group by the plain `date` column instead. `TruncMonth()` is fine.
+- **Emoji look garbled in the Windows console** — that is console encoding, not the data. Check the browser/JSON, not the terminal.
+- Files under `G:\yosef\Projects\web-university-project-fall-2026` may need the ACL repair (already applied once).
+
+## 4. Layout
+
+```
+backend/
+  manage.py
+  requirements.txt
+  config/            settings, root urls, wsgi/asgi
+  expenses/          models, serializers, views, urls, admin, tests, migrations
+    management/commands/seed_demo.py
+frontend/            Next.js app (to be built)
+docs/                report material, audit log, screenshots, diagrams
+.venv/
+AGENTS.md  README.md  .gitignore
+```
+
+## 5. Git workflow
+
+Branches:
+
+- `main` — stable, always runnable, only receives merges from `dev` at milestones. Tag releases (`v0.1`, `v0.2`, ...).
+- `dev` — integration branch; features land here first.
+- `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`, `chore/<short-name>` — one branch per unit of work, branched from `dev`.
+
+Rules:
+
+1. Never commit directly to `main`. Keep `dev` green.
+2. Small commits, imperative subject, Conventional-Commits style: `feat(api): add summary endpoint`, `fix(ui): show error when amount is empty`.
+3. Every feature branch ends in a **pull request into `dev`** with: what changed, how it was tested, screenshots for UI changes, and any follow-ups.
+4. Squash-merge the PR; delete the branch after merge.
+5. `dev` → `main` only when the milestone is demo-able end to end; tag it.
+6. Commit messages and PRs are in English.
+
+### PR template (paste into each PR)
+
+```markdown
+## What
+Short description of the change.
+
+## Why
+Which requirement / rubric line it serves.
+
+## How tested
+- [ ] `manage.py test` green
+- [ ] manual check in browser (screenshot)
+- [ ] permission check with a second user
+- [ ] error/empty state checked
+
+## Follow-ups
+Anything deliberately left out.
+```
+
+## 6. Definition of done (per feature) — the audit
+
+A feature is done only when **all** of these hold:
+
+- [ ] Works in the browser as a real user, not just in tests.
+- [ ] **Authorization:** a second user cannot read or modify the data (IDOR check).
+- [ ] **Validation:** bad input (empty, negative, wrong type, huge) shows a readable error.
+- [ ] **States:** loading, empty, and error states exist on screen.
+- [ ] **Tests:** automated test added or updated; the whole suite is green.
+- [ ] **No regressions:** previously working screens still work.
+- [ ] **Code quality:** no dead code, no debug `print`/`console.log`, consistent naming, docstrings/comments where the logic is not obvious.
+- [ ] **Docs:** README / API table / report steps updated.
+- [ ] **Git:** committed on a feature branch, PR opened into `dev`, CI/manual checks listed.
+
+Record each audit in `docs/audit-log.md` (one entry per feature: date, branch/PR, what was checked, issues found and fixed).
+
+## 7. API contract (keep in sync with the code)
+
+Base URL: `/api/` — all endpoints require `Authorization: Token <key>` except register/login.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/auth/register/` | create user, returns token |
+| POST | `/api/auth/login/` | username+password → token |
+| POST | `/api/auth/logout/` | delete the caller's token |
+| GET | `/api/auth/me/` | current user |
+| GET/POST | `/api/categories/` | list / create category |
+| GET/PUT/PATCH/DELETE | `/api/categories/<id>/` | category detail (delete blocked while it has expenses) |
+| GET/POST | `/api/expenses/` | list (paginated, 20) / create |
+| GET/PUT/PATCH/DELETE | `/api/expenses/<id>/` | expense detail |
+| GET | `/api/summary/?month=YYYY-MM` | month total, per-category share, per-day series, 6-month trend |
+
+Filters on `/api/expenses/`: `?month=YYYY-MM`, `?category=<id>`, `?search=<text>`.
+
+## 8. Code conventions
+
+- **Every queryset starts from `request.user`.** Never trust an ID from the URL or body to decide access.
+- Ownership is set in `perform_create` from the authenticated user, never from client input.
+- Validation lives in serializers; business rules that must always hold live in the model (DB constraints).
+- Aggregates are computed in SQL (`Sum`, `annotate`), not by downloading rows into Python/JS.
+- Front end: no business logic duplicated in React — it renders what the API returns.
+- Small functions with one reason to change; comments explain *why*, not *what*.
+
+### Presentation split (fill in before the video)
+
+Each member owns one explainable block, so the 10-minute video divides cleanly:
+
+1. **Data model & migrations** — `expenses/models.py`, why two tables, constraints, indexes.
+2. **API & serializers** — endpoints, validation, pagination, DRF responses.
+3. **Auth & security** — tokens, per-user isolation, CSRF, password hashing.
+4. **Dashboard & charts** — summary endpoint → React charts.
+5. **Frontend UX + deployment** — forms, states, build, README/demo.
+
+## 9. Status
+
+- [x] Project chosen (#22) and stack decided.
+- [x] Django project, models, migrations, admin, seed command.
+- [x] REST API: auth, categories, expenses, summary; 10 tests green; verified over HTTP.
+- [ ] Next.js front end (auth screens, dashboard, expense CRUD, charts).
+- [ ] Audit pass + README + docs.
+- [ ] Git remote, PRs, `main`/`dev` release.
+- [ ] Report, 1-minute video, 10-minute split presentation.

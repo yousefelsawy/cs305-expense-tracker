@@ -1,0 +1,154 @@
+"""API tests — run with:  python manage.py test
+
+These are the "does the security actually hold?" tests: the interesting cases
+are not the happy path but cross-user access, bad input, and aggregation maths.
+"""
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APITestCase
+
+from .models import Category, Expense
+
+User = get_user_model()
+
+
+class ExpenseApiTests(APITestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user("alice", password="sup3r-secret-pw")
+        self.bob = User.objects.create_user("bob", password="sup3r-secret-pw")
+        self.alice_food = Category.objects.create(
+            user=self.alice, name="Food", color="#f97316", icon="🍔"
+        )
+        self.alice_rent = Category.objects.create(
+            user=self.alice, name="Rent", color="#6366f1", icon="🏠"
+        )
+        self.bob_food = Category.objects.create(user=self.bob, name="Food")
+        self.alice_token = Token.objects.create(user=self.alice)
+        self.bob_token = Token.objects.create(user=self.bob)
+
+    def login_as(self, user):
+        token = self.alice_token if user is self.alice else self.bob_token
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    # ---------------------------------------------------------------- auth
+    def test_expense_list_requires_authentication(self):
+        response = self.client.get(reverse("expense-list"))
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_login_returns_a_token(self):
+        response = self.client.post(
+            reverse("login"), {"username": "alice", "password": "sup3r-secret-pw"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["token"], self.alice_token.key)
+
+    def test_register_creates_user_and_returns_token(self):
+        response = self.client.post(
+            reverse("register"),
+            {"username": "carol", "email": "carol@example.com", "password": "an0ther-secret"},
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data["token"])
+        self.assertTrue(User.objects.filter(username="carol").exists())
+
+    # ---------------------------------------------------------- isolation
+    def test_user_only_sees_their_own_expenses(self):
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("10.00"),
+            date="2026-12-01", note="lunch",
+        )
+        Expense.objects.create(
+            user=self.bob, category=self.bob_food, amount=Decimal("99.00"),
+            date="2026-12-01", note="bob's lunch",
+        )
+
+        self.login_as(self.alice)
+        response = self.client.get(reverse("expense-list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["note"], "lunch")
+
+    def test_cannot_create_expense_in_another_users_category(self):
+        self.login_as(self.alice)
+        response = self.client.post(
+            reverse("expense-list"),
+            {"category": self.bob_food.id, "amount": "5.00", "date": "2026-12-02"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("category", response.data)
+
+    # ------------------------------------------------------------- filters
+    def test_filter_expenses_by_month(self):
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("10.00"),
+            date="2026-01-15",
+        )
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("20.00"),
+            date="2026-02-15",
+        )
+
+        self.login_as(self.alice)
+        response = self.client.get(reverse("expense-list"), {"month": "2026-01"})
+
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["amount"], "10.00")
+
+    def test_invalid_month_is_rejected(self):
+        self.login_as(self.alice)
+        response = self.client.get(reverse("expense-list"), {"month": "12-2026"})
+        self.assertEqual(response.status_code, 400)
+
+    # ------------------------------------------------------------- summary
+    def test_summary_aggregates_the_selected_month(self):
+        Expense.objects.create(
+            user=self.alice, category=self.alice_rent, amount=Decimal("1000.00"),
+            date="2026-12-01",
+        )
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("40.00"),
+            date="2026-12-02",
+        )
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("60.00"),
+            date="2026-12-02",
+        )
+        # Another month, must not be counted.
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("500.00"),
+            date="2026-11-30",
+        )
+
+        self.login_as(self.alice)
+        response = self.client.get(reverse("summary"), {"month": "2026-12"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["total"], 1100.0)
+        self.assertEqual(response.data["count"], 3)
+        self.assertEqual(response.data["by_category"][0]["name"], "Rent")
+        self.assertEqual(response.data["by_category"][0]["total"], 1000.0)
+        # Two entries on 2026-12-02 are summed into one day.
+        self.assertEqual(len(response.data["by_day"]), 2)
+
+    # ------------------------------------------------------------ category
+    def test_category_with_expenses_cannot_be_deleted(self):
+        Expense.objects.create(
+            user=self.alice, category=self.alice_food, amount=Decimal("10.00"),
+            date="2026-12-01",
+        )
+        self.login_as(self.alice)
+        response = self.client.delete(reverse("category-detail", args=[self.alice_food.id]))
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(Category.objects.filter(id=self.alice_food.id).exists())
+
+    def test_category_creation_assigns_the_request_user(self):
+        self.login_as(self.alice)
+        response = self.client.post(
+            reverse("category-list"), {"name": "Travel", "color": "#0ea5e9"}
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Category.objects.get(id=response.data["id"]).user, self.alice)
