@@ -181,3 +181,72 @@ class ExpenseApiTests(APITestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(Category.objects.get(id=response.data["id"]).user, self.alice)
+
+    def test_duplicate_category_name_is_rejected_not_a_500(self):
+        self.login_as(self.alice)
+        response = self.client.post(reverse("category-list"), {"name": "food"})
+        # Case-insensitive: "food" collides with the existing "Food".
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("name", response.data)
+        self.assertEqual(Category.objects.filter(user=self.alice).count(), 2)
+
+    def test_renaming_a_category_to_an_existing_name_is_rejected(self):
+        self.login_as(self.alice)
+        response = self.client.patch(
+            reverse("category-detail", args=[self.alice_rent.id]), {"name": "Food"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.alice_rent.refresh_from_db()
+        self.assertEqual(self.alice_rent.name, "Rent")
+
+    def test_can_rename_and_recolour_own_category(self):
+        self.login_as(self.alice)
+        response = self.client.patch(
+            reverse("category-detail", args=[self.alice_rent.id]),
+            {"name": "Housing", "color": "#0ea5e9", "icon": "🏠"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.alice_rent.refresh_from_db()
+        self.assertEqual(self.alice_rent.name, "Housing")
+        self.assertEqual(self.alice_rent.color, "#0ea5e9")
+
+    def test_category_colour_must_be_a_hex_value(self):
+        self.login_as(self.alice)
+        response = self.client.post(
+            reverse("category-list"), {"name": "Travel", "color": "blue"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("color", response.data)
+
+    def test_categories_are_listed_alphabetically(self):
+        self.login_as(self.alice)
+        response = self.client.get(reverse("category-list"))
+        names = [row["name"] for row in response.data["results"]]
+        self.assertEqual(names, sorted(names))
+
+    def test_created_category_includes_an_expense_count(self):
+        self.login_as(self.alice)
+        response = self.client.post(reverse("category-list"), {"name": "Travel"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["expense_count"], 0)
+
+    def test_blank_icon_falls_back_to_the_default_emoji(self):
+        self.login_as(self.alice)
+        response = self.client.post(
+            reverse("category-list"), {"name": "Travel", "icon": ""}
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data["icon"])
+
+    def test_category_is_private_to_its_owner(self):
+        self.login_as(self.bob)  # bob must not reach alice's categories
+        detail = reverse("category-detail", args=[self.alice_food.id])
+
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.assertEqual(
+            self.client.patch(detail, {"name": "Hijacked"}).status_code, 404
+        )
+        self.assertEqual(self.client.delete(detail).status_code, 404)
+
+        self.alice_food.refresh_from_db()
+        self.assertEqual(self.alice_food.name, "Food")

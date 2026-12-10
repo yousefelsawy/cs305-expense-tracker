@@ -11,6 +11,7 @@ import { useUser } from "./RequireAuth";
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/expenses", label: "Expenses" },
+  { href: "/categories", label: "Categories" },
 ];
 
 function NavLinks({

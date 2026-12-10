@@ -51,8 +51,8 @@ function ExpensesScreen() {
 
   useEffect(() => {
     api
-      .categories()
-      .then((response) => setCategories(response.results))
+      .allCategories()
+      .then((list) => setCategories(list))
       .catch((caught) => {
         setCategoriesError(
           caught instanceof ApiError

@@ -120,9 +120,24 @@ try {
       await page.getByRole("dialog").waitFor({ timeout: 20000 });
       await page.waitForTimeout(200);
       await shot("expenses-form", { fullPage: false });
+    } else if (target === "categories") {
+      await signIn();
+      await page.goto(`${BASE_URL}/categories`, { waitUntil: "domcontentloaded" });
+      await page.waitForLoadState("load");
+      await page.getByRole("listitem").first().waitFor({ timeout: 20000 });
+      await page.waitForTimeout(200);
+      await shot("categories");
+    } else if (target === "categories-form") {
+      await signIn();
+      await page.goto(`${BASE_URL}/categories`, { waitUntil: "domcontentloaded" });
+      await page.waitForLoadState("load");
+      await page.getByRole("button", { name: /New category/ }).click();
+      await page.getByRole("dialog").waitFor({ timeout: 20000 });
+      await page.waitForTimeout(200);
+      await shot("categories-form", { fullPage: false });
     } else {
       throw new Error(
-        `Unknown target "${target}". Use: login, register, dashboard, dashboard-empty, expenses, expenses-form.`,
+        `Unknown target "${target}". Use: login, register, dashboard, dashboard-empty, expenses, expenses-form, categories, categories-form.`,
       );
     }
   }
