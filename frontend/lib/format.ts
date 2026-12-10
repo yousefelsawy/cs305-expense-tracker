@@ -60,3 +60,11 @@ export function formatDayLabel(isoDate: string): string {
     day: "numeric",
   });
 }
+
+/** Today as "YYYY-MM-DD" in local time (not UTC, which can be yesterday). */
+export function todayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate(),
+  ).padStart(2, "0")}`;
+}

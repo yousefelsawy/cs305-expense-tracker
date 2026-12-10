@@ -5,11 +5,22 @@ else's category) is rejected here with a 400 response, before it reaches the
 database.
 """
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import serializers
 
 from .models import Category, Expense
 
 User = get_user_model()
+
+# Categories every new account starts with (name, colour, icon).
+DEFAULT_CATEGORIES = [
+    {"name": "Food", "color": "#f97316", "icon": "🍔"},
+    {"name": "Groceries", "color": "#22c55e", "icon": "🛒"},
+    {"name": "Transport", "color": "#0ea5e9", "icon": "🚗"},
+    {"name": "Rent", "color": "#6366f1", "icon": "🏠"},
+    {"name": "Entertainment", "color": "#ec4899", "icon": "🎬"},
+    {"name": "Health", "color": "#14b8a6", "icon": "💊"},
+]
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -60,6 +71,15 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ["username", "email", "password"]
 
+    # Atomic: if creating the default categories fails, the account is not
+    # left behind half-built (a retry would then fail on "username exists").
+    @transaction.atomic
     def create(self, validated_data):
         # create_user hashes the password; the plain value is never stored.
-        return User.objects.create_user(**validated_data)
+        user = User.objects.create_user(**validated_data)
+        # A brand-new account with no categories cannot record an expense, so
+        # every user starts with a sensible set they can rename or delete.
+        Category.objects.bulk_create(
+            [Category(user=user, **defaults) for defaults in DEFAULT_CATEGORIES]
+        )
+        return user

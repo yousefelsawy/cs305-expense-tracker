@@ -40,13 +40,15 @@ page.on("console", (message) => {
 });
 page.on("pageerror", (error) => consoleProblems.push(`pageerror: ${error.message}`));
 
-async function shot(name) {
+async function shot(name, { fullPage = true } = {}) {
   // Park the cursor off-canvas first, otherwise a hover tooltip is baked into
   // the picture (Recharts keeps showing it while the pointer rests on a bar).
   await page.mouse.move(4, 4);
   await page.waitForTimeout(150);
   const path = resolve(OUT_DIR, `${name}.png`);
-  await page.screenshot({ path, fullPage: true });
+  // Dialogs are `position: fixed`: a full-page capture would stretch the
+  // overlay only over the first viewport and show the page below it.
+  await page.screenshot({ path, fullPage });
   console.log(`  ${name.padEnd(15)} -> docs/screenshots/${name}.png (${Math.round(statSync(path).size / 1024)} KB)`);
 }
 
@@ -102,9 +104,25 @@ try {
       }
       await page.getByText("Nothing recorded").waitFor({ timeout: 20000 });
       await shot("dashboard-empty");
+    } else if (target === "expenses") {
+      await signIn();
+      await page.goto(`${BASE_URL}/expenses`, { waitUntil: "domcontentloaded" });
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(600);
+      await page.getByRole("table").waitFor({ timeout: 20000 });
+      await shot("expenses");
+    } else if (target === "expenses-form") {
+      await signIn();
+      await page.goto(`${BASE_URL}/expenses`, { waitUntil: "domcontentloaded" });
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(600);
+      await page.getByRole("button", { name: /Add expense/ }).first().click();
+      await page.getByRole("dialog").waitFor({ timeout: 20000 });
+      await page.waitForTimeout(200);
+      await shot("expenses-form", { fullPage: false });
     } else {
       throw new Error(
-        `Unknown target "${target}". Use: login, register, dashboard, dashboard-empty.`,
+        `Unknown target "${target}". Use: login, register, dashboard, dashboard-empty, expenses, expenses-form.`,
       );
     }
   }
