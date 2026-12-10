@@ -79,6 +79,7 @@ function Dashboard() {
   useEffect(() => {
     let active = true;
 
+    // 🎬 6:20 · point at: one request feeds every chart on this screen
     api
       .summary(month)
       .then((data) => {
@@ -172,6 +173,7 @@ function Dashboard() {
           <div className={`grid gap-4 ${hasExpenses ? "lg:grid-cols-5" : ""}`}>
             {hasExpenses ? (
               <Panel title="Share by category" className="lg:col-span-2">
+                {/* 🎬 6:40 · point at: donut, trend and daily — all from that one response */}
                 <SpendingDonut
                   data={summary.by_category}
                   total={summary.total}

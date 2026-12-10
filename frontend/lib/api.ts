@@ -87,6 +87,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
   const token = getToken();
+  // 🎬 5:40 · point at: the token header attached to every request
   if (token) headers.set("Authorization", `Token ${token}`);
 
   let response: Response;
@@ -115,6 +116,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     // A token that expired or was revoked in another tab would otherwise
     // leave a dead page behind: drop it and let the app navigate away.
+    // 🎬 5:50 · point at: 401 clears the session; an outage does not
     if (response.status === 401 && getToken()) {
       clearToken();
       onUnauthorized?.();

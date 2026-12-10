@@ -20,6 +20,7 @@ import MoneyTooltip from "./MoneyTooltip";
  * Bars, not a line: days with no spending have no row, and a line would draw
  * a slope through them as if money had been spent in between.
  */
+// 🎬 7:10 · point at: bars, not a line — empty days have no row
 export default function DailyChart({ data }: { data: SummaryDay[] }) {
   return (
     <div className="h-48 w-full">

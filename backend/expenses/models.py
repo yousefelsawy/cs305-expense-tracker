@@ -12,6 +12,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 
+# 🎬 1:55 · DATA MODEL — point at: "class Category" (name, colour, emoji, owner)
 class Category(models.Model):
     """A spending bucket such as "Food" or "Rent", private to one user."""
 
@@ -38,6 +39,7 @@ class Category(models.Model):
         # Two users may both have a "Food" category, but one user may not
         # create the same name twice. This is enforced by the database, not
         # only by the serializer, so it also holds for direct ORM writes.
+        # 🎬 2:10 · point at: UNIQUE (LOWER(name), user) — case-insensitive, per user
         constraints = [
             # Case-insensitive at the database level: "Food" and "food" would
             # otherwise be two categories that look identical on the
@@ -64,11 +66,13 @@ class Expense(models.Model):
     )
     # PROTECT: a category that still has expenses cannot be deleted, which
     # prevents silently orphaning (or cascading away) financial records.
+    # 🎬 2:30 · point at: PROTECT — a category with expenses cannot be deleted
     category = models.ForeignKey(
         Category,
         on_delete=models.PROTECT,
         related_name="expenses",
     )
+    # 🎬 2:50 · point at: DecimalField — money is a decimal, never a float
     amount = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -84,6 +88,7 @@ class Expense(models.Model):
         # The dashboard always asks for "this user, newest first", so the
         # database stores the rows in that order instead of sorting on every
         # request.
+        # 🎬 3:05 · point at: the (user, -date) index behind every list request
         indexes = [
             models.Index(fields=["user", "-date"], name="expense_user_date_idx")
         ]

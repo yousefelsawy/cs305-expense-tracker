@@ -83,17 +83,18 @@ and cancel the dialog.
 > emoji — the colour and emoji are what the charts use. An Expense belongs to one user and one category,
 > with an amount, a date and a note.
 >
-> Three decisions matter here. First, the amount is a decimal with two places, not a float, because money
-> must not round the way binary floats do.
+> Three decisions matter here, and they appear in this order in the file. First, category names are
+> unique per user, ignoring case — this constraint. You cannot have 'Food' and 'food', but every user can
+> have their own 'Food'. And note this is enforced by the database, not only by the API, because the API is
+> not the only way to write: the admin writes too.
 >
-> Second, category names are unique per user, ignoring case — this constraint. You cannot have 'Food'
-> and 'food', but every user can have their own 'Food'. And note that this is enforced by the database,
-> not only by the API, because the API is not the only way to write: the admin writes too.
+> Second, the category foreign key uses `PROTECT`. If a category still has expenses, deleting it fails. We
+> deliberately do not let a delete silently destroy somebody's records.
 >
-> Third, the category foreign key uses `PROTECT`. If a category still has expenses, deleting it fails.
-> We deliberately do not let a delete silently destroy somebody's records.
+> Third, the amount is a decimal with two places, not a float, because money must not round the way binary
+> floats do.
 >
-> These models became real tables through migrations, which are committed like code."
+> The models became real tables through migrations, which are committed like code."
 
 **On screen (optional, 10 s):** the migration file, then `manage.py showmigrations expenses`.
 

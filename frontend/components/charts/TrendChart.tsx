@@ -19,6 +19,7 @@ import MoneyTooltip from "./MoneyTooltip";
  * Six-month trend. The selected month is highlighted in cyan so the bar chart
  * always answers "where does this month sit?".
  */
+// 🎬 7:00 · point at: the selected month is the cyan bar
 export default function TrendChart({
   data,
   selectedMonth,

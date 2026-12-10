@@ -17,6 +17,7 @@ from rest_framework.routers import DefaultRouter
 
 from . import views
 
+# 🎬 3:25 · point at: two register() calls become twelve REST routes
 router = DefaultRouter()
 router.register("categories", views.CategoryViewSet, basename="category")
 router.register("expenses", views.ExpenseViewSet, basename="expense")

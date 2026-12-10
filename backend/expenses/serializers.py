@@ -91,6 +91,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
+    # 🎬 4:15 · point at: another user's category is rejected, on POST and on PATCH
     def validate_category(self, category: Category) -> Category:
         """Stop a user from filing an expense under someone else's category."""
         request = self.context.get("request")
@@ -109,6 +110,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ["username", "email", "password"]
 
+    # 🎬 5:30 · point at: Django's validators actually run here (they did not, once)
     def validate_password(self, value: str) -> str:
         """Run Django's configured password validators.
 

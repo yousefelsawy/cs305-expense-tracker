@@ -15,6 +15,7 @@ from .models import Category, Expense
 User = get_user_model()
 
 
+# 🎬 7:35 · TESTS — point at: 28 tests; "the interesting ones are not happy paths"
 class ExpenseApiTests(APITestCase):
     def setUp(self):
         self.alice = User.objects.create_user("alice", password="sup3r-secret-pw")

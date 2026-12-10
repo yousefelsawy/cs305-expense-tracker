@@ -8,6 +8,7 @@ from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # 🎬 3:20 · API — point at: "/api/" is a URL prefix, not a folder. It lives here.
     path("api/", include("expenses.urls")),
     path("api-auth/", include("rest_framework.urls")),
 ]

@@ -75,6 +75,7 @@ class RegisterView(generics.CreateAPIView):
         )
 
 
+# 🎬 5:10 · SECURITY — point at: logout deletes the token on the server
 class LogoutView(APIView):
     """POST /api/auth/logout/ — invalidate the caller's token."""
 
@@ -96,6 +97,7 @@ class MeView(APIView):
         )
 
 
+# 🎬 3:30 · API — point at: a viewset is CRUD in about ten lines
 class CategoryViewSet(viewsets.ModelViewSet):
     """Full CRUD on /api/categories/ — a user only ever sees their own."""
 
@@ -139,6 +141,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
             )
 
 
+# 🎬 4:30 · point at: filters are query parameters (?month, ?category, ?search)
 class ExpenseViewSet(viewsets.ModelViewSet):
     """Full CRUD on /api/expenses/ with optional filtering.
 
@@ -182,6 +185,7 @@ class ExpenseViewSet(viewsets.ModelViewSet):
         serializer.save(user=self.request.user)
 
 
+# 🎬 6:15 · CHARTS — point at: one endpoint, and SQL does the arithmetic
 class SummaryView(APIView):
     """GET /api/summary/?month=2026-12 — every number the dashboard needs.
 

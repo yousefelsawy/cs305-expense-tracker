@@ -87,6 +87,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
         if (!active) return;
 
         // Only a real authentication failure means "you are logged out".
+        // 🎬 5:55 · point at: only a real auth error signs the user out
         if (caught instanceof ApiError && caught.isAuthError) {
           forgetUser();
           clearToken();
