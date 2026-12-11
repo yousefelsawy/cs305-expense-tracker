@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expense Tracker — CS305</title>
+<style>
+:root {
+  --bg: #05070e; --panel: #0a101c; --card: #0b1220; --line: #1b2536;
+  --fg: #e6edf7; --muted: #93a2b8; --dim: #64748b;
+  --cyan: #22d3ee; --violet: #a78bfa; --mint: #34d399; --amber: #fbbf24;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--fg);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+@page { size: 1280px 720px; margin: 0; }
+.slide { position: relative; width: 1280px; height: 720px; padding: 46px 56px 40px;
+  page-break-after: always; overflow: hidden; background: var(--bg);
+  display: flex; flex-direction: column; }
+.slide:last-child { page-break-after: auto; }
+
+/* ---------- header ---------- */
+.kicker { font-size: 11px; font-weight: 700; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--cyan); }
+h1 { font-size: 33px; line-height: 1.14; font-weight: 700; letter-spacing: -.01em;
+  margin-top: 8px; }
+h1.sm { font-size: 28px; }
+.rule { height: 3px; width: 54px; background: var(--cyan); border-radius: 2px;
+  margin: 10px 0 0; }
+header { margin-bottom: 18px; }
+
+/* ---------- layout ---------- */
+.body { flex: 1; display: grid; gap: 20px; align-content: start; min-height: 0; }
+.two { display: grid; grid-template-columns: 1.08fr 1fr; gap: 22px; align-items: start; }
+.two-even { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+.full { display: grid; grid-template-columns: 1fr; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* ---------- bullets ---------- */
+ul { list-style: none; display: flex; flex-direction: column; gap: 11px; }
+li { position: relative; padding-left: 17px; font-size: 14.5px; line-height: 1.5;
+  color: var(--muted); }
+li::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--cyan); }
+li b { color: var(--fg); font-weight: 600; }
+li code, p code, .card code { font-family: Consolas, monospace; font-size: 12.8px;
+  color: var(--cyan); background: rgba(34,211,238,.08); padding: 1px 5px; border-radius: 4px; }
+li .sub { display: block; margin-top: 2px; font-size: 13px; color: var(--dim); }
+
+/* ---------- cards ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; position: relative; }
+.card::before { content: ""; position: absolute; top: 0; left: 18px; width: 34px; height: 3px;
+  border-radius: 0 0 3px 3px; background: var(--cyan); }
+.card.violet::before { background: var(--violet); }
+.card.mint::before { background: var(--mint); }
+.card.amber::before { background: var(--amber); }
+.card h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--fg); margin-bottom: 9px; }
+.card p { font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.card p + p { margin-top: 7px; }
+.card ul { gap: 7px; }
+.card li { font-size: 13px; }
+
+/* ---------- stats ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; }
+.stat .n { font-size: 24px; font-weight: 700; color: var(--fg); }
+.stat .l { font-size: 11.5px; color: var(--dim); margin-top: 3px; }
+
+/* ---------- code ---------- */
+.code { background: #060a12; border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px 12px; font-family: Consolas, monospace; font-size: 12.4px;
+  line-height: 1.52; overflow: hidden; }
+.code .file { font-size: 10.5px; color: var(--dim); margin-bottom: 9px; letter-spacing: .04em; }
+.code .ln { display: flex; gap: 12px; white-space: pre; }
+.code .no { color: #334155; width: 16px; text-align: right; flex: none; user-select: none; }
+.code .tx { color: var(--fg); }
+.tok-c { color: #5c6b80; font-style: italic; }
+.tok-s { color: var(--mint); }
+.tok-k { color: var(--violet); }
+.tok-n { color: var(--amber); }
+
+/* ---------- takeaways / footer ---------- */
+.take { margin-top: 14px; border-left: 3px solid var(--cyan); padding: 7px 0 7px 13px;
+  font-size: 13.5px; color: var(--fg); background: rgba(34,211,238,.05);
+  border-radius: 0 8px 8px 0; }
+.take b { color: var(--cyan); }
+.point { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
+.point .lead { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim);
+  margin-right: 2px; }
+.point b { font-family: Consolas, monospace; font-size: 11.5px; font-weight: 400;
+  color: var(--cyan); background: rgba(34,211,238,.09); border: 1px solid rgba(34,211,238,.18);
+  padding: 3px 8px; border-radius: 6px; }
+.point b i { color: var(--dim); font-style: normal; margin-right: 5px; }
+footer { display: flex; justify-content: space-between; align-items: center;
+  font-size: 10.5px; color: var(--dim); margin-top: 14px; letter-spacing: .04em; }
+
+/* ---------- title slide ---------- */
+.title-slide { justify-content: center; }
+.title-slide h1 { font-size: 66px; margin-top: 14px; }
+.title-slide .lede { font-size: 17px; color: var(--muted); margin-top: 16px; max-width: 720px;
+  line-height: 1.55; }
+.title-slide .team { margin-top: 26px; font-size: 14px; color: var(--muted); line-height: 1.9; }
+.title-slide .team span { color: var(--dim); }
+.title-slide .repo { margin-top: 20px; font-size: 13.5px; color: var(--violet); }
+.index { position: absolute; right: 56px; top: 150px; width: 340px; }
+.index h2 { font-size: 11px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase;
+  margin-bottom: 14px; }
+.index ol { list-style: none; counter-reset: i; }
+.index li { position: relative; counter-increment: i; padding-left: 30px; margin-bottom: 11px;
+  font-size: 13px; line-height: 1.45; color: var(--muted); }
+.index li::before { content: counter(i, decimal-leading-zero); position: absolute; left: 0; top: 1px;
+  font-family: Consolas, monospace; font-size: 11px; color: var(--cyan); }
+.index li::after { content: none; }
+</style>
+</head>
+<body>
+
+<section class="slide title-slide">
+  <div class="kicker">CS305 — Web Programming · Fall 2026 · Project #22</div>
+  <h1>Expense Tracker</h1>
+  <div class="lede">Record what you spend, and see where it went. A Django REST API owns the data,
+  the rules and every permission; a Next.js React front end renders what it is given.</div>
+  <div class="team">
+    Youssef Elsawy <span>202401033 (team lead)</span> · Mohamed Elsayed <span>202401201</span><br>
+    Marwan Yehia <span>202401049</span> · Abd el Rahman Mahmoud <span>202403803</span><br>
+    Omar Saeed <span>202400891</span>
+  </div>
+  <div class="repo">github.com/yousefelsawy/cs305-expense-tracker</div>
+  <div class="index">
+    <h2>In this deck</h2>
+    <ol>
+      <li>What it does, and a live demo</li>
+      <li>Architecture: two processes</li>
+      <li>The data model, and the code behind its rules</li>
+      <li>Accounts and privacy, and the query that enforces it</li>
+      <li>The dashboard, computed in SQL</li>
+      <li>Tests, CI and the audits that found real bugs</li>
+      <li>How to run it · honest limits</li>
+    </ol>
+  </div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>1 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">What it does</div><h1>Know where the money went</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <ul><li><b>Record</b><span class='sub'>amount, category, date, an optional note. Six categories (Food, Groceries, Transport, Rent, Entertainment, Health) are created for every new account.</span></li><li><b>Understand</b><span class='sub'>the month&#x27;s total, how many entries, the average, the share of each category, six months of history and spending per day.</span></li><li><b>Browse</b><span class='sub'>filter by month, by category or by free text; the list is paginated twenty at a time and every row is editable.</span></li><li><b>Keep private</b><span class='sub'>an account sees only its own numbers. Nothing is shared, nothing is public.</span></li></ul>
+      <div style="display:flex; flex-direction:column; gap:16px">
+        <div class='card violet'><h2>Why it exists</h2><p>A bank statement lists transactions but never groups them by purpose, and a spreadsheet has to be maintained by hand. This answers one question in a few seconds: what did I spend this month, and on what?</p></div>
+        <div class='card mint'><h2>What it deliberately is not</h2><p>Not a budgeting app, not a bank integration, not multi-currency. One person, one currency label (EGP), one question answered well.</p></div>
+      </div>
+    </div></div>
+  <div class='take'><b>Four fields in, one screen out</b> — everything else in this deck exists to make that trustworthy.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>2 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Live demo</div><h1>Three steps, and what to watch</h1><div class="rule"></div></header>
+  <div class="body"><div class="three">
+      <div class='card violet'><h2>1. Sign in</h2><p>demo / demo12345 — a token is returned and stored; the dashboard is a protected route, so without a token it redirects.</p></div>
+      <div class='card '><h2>2. Dashboard</h2><p>7,704.00 EGP this month · 16 entries · 481.50 average · Rent is 77.9 % of the month.</p></div>
+      <div class='card mint'><h2>3. Add an expense</h2><p>250 · Food · today. One save, and every number above moves — without a page reload.</p></div>
+    </div>
+    <div class="two-even" style="margin-top:18px">
+      <ul><li><b>Watch the donut</b><span class='sub'>the slices use each category&#x27;s own colour, and the legend gives the exact amount under the percentage, so colour is never the only carrier of meaning.</span></li><li><b>Watch the daily chart</b><span class='sub'>days with no spending have no bar at all, because they have no row in the data.</span></li></ul>
+      <div class='card amber'><h2>If something goes wrong on stage</h2><p>The demo runs on seeded data: <code>seed_demo --admin --today 2026-12-10</code> reproduces these exact figures. If the page errors, the API is down, not the front end — say so and move on.</p></div>
+    </div></div>
+  <div class='take'>Every number on that screen came from <b>one</b> request: <code>/api/summary/?month=2026-12</code>.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>3 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">How it is built</div><h1>Two processes, one contract</h1><div class="rule"></div></header>
+  <div class="body"><div class="two-even">
+      <div class='card '><h2>Front end — Next.js 16 · React 19 · Tailwind 4</h2><p>Every page is a client component. There are no Next.js API routes, so Django is the only backend. All HTTP goes through one module, lib/api.ts, which attaches the token, applies a 15-second timeout and turns error bodies into per-field messages.</p></div>
+      <div class='card violet'><h2>Back end — Django 5.2 · DRF 3.16 · SQLite</h2><p>Owns the database, the validation and every permission decision. Viewsets give CRUD for the two models; registration, logout, “who am I” and the summary are hand-written views.</p></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>A request, end to end</h2>
+      <div class="stats" style="grid-template-columns:repeat(5,1fr); margin-top:4px">
+        <div class="stat"><div class="n" style="font-size:14px;color:var(--cyan)">1 · browser</div><div class="l">sends the token header</div></div>
+        <div class="stat"><div class="n" style="font-size:14px;color:var(--cyan)">2 · DRF</div><div class="l">resolves the user, or 401</div></div>
+        <div class="stat"><div class="n" style="font-size:14px;color:var(--cyan)">3 · viewset</div><div class="l">filters to that user's rows</div></div>
+        <div class="stat"><div class="n" style="font-size:14px;color:var(--cyan)">4 · serializer</div><div class="l">validates the payload</div></div>
+        <div class="stat"><div class="n" style="font-size:14px;color:var(--cyan)">5 · JSON</div><div class="l">back to the browser</div></div>
+      </div>
+    </div></div>
+  <div class='take'>The browser is never trusted: it holds <b>no</b> rule, only a token and a renderer.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>4 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Data model</div><h1>Two tables, four rules that hold</h1><div class="rule"></div></header>
+  <div class="body"><div class="two-even">
+      <div class='card '><h2>Category</h2><p><code>user</code> · <code>name</code> · <code>color</code> (hex) · <code>icon</code> (emoji) · <code>created_at</code>&lt;br&gt;&lt;br&gt;Six defaults are created for every new account, so the first expense never requires setup.</p></div>
+      <div class='card violet'><h2>Expense</h2><p><code>user</code> · <code>category</code> · <code>amount</code> · <code>date</code> · <code>note</code> · <code>created_at</code> · <code>updated_at</code>&lt;br&gt;&lt;br&gt;Money is a decimal with two places, never a float — 0.1 + 0.2 must not equal 0.30000000000000004.</p></div>
+    </div>
+    <div class="two" style="margin-top:18px">
+      <ul><li><b>Unique per user, ignoring case</b><span class='sub'><code>UNIQUE (LOWER(name), user)</code>. One user cannot keep both “Food” and “food”; different users may each keep their own.</span></li><li><b>A category with expenses cannot be deleted</b><span class='sub'><code>on_delete=PROTECT</code>. Deleting a label must never destroy financial records.</span></li></ul>
+      <ul><li><b>An index on <code>(user, date DESC)</code></b><span class='sub'>every list request is “this user&#x27;s rows, newest first”.</span></li><li>The amount must be positive (<code>MinValueValidator(0.01)</code>) and is serialised as a two-decimal string.</li></ul>
+    </div></div>
+  <div class='take'>Two of these are enforced by the <b>database</b>, not by the API — the admin writes too.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>5 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Data model — code</div><h1>The rules live in the schema</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <div class='code'><div class='file'>backend/expenses/models.py</div><div class='ln'><span class='no'>1</span><span class='tx'><span class='tok-k'>class</span> Category(models.Model):</span></div><div class='ln'><span class='no'>2</span><span class='tx'>    user = models.ForeignKey(User, on_delete=models.CASCADE)</span></div><div class='ln'><span class='no'>3</span><span class='tx'>    name = models.CharField(max_length=<span class='tok-n'>40</span>)</span></div><div class='ln'><span class='no'>4</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>5</span><span class='tx'>    <span class='tok-k'>class</span> Meta:</span></div><div class='ln'><span class='no'>6</span><span class='tx'>        constraints = [</span></div><div class='ln'><span class='no'>7</span><span class='tx'>            models.UniqueConstraint(</span></div><div class='ln'><span class='no'>8</span><span class='tx'>                Lower(<span class='tok-s'>&quot;name&quot;</span>),</span></div><div class='ln'><span class='no'>9</span><span class='tx'>                <span class='tok-s'>&quot;user&quot;</span>,</span></div><div class='ln'><span class='no'>10</span><span class='tx'>                name=<span class='tok-s'>&quot;unique_category_name_per_user&quot;</span>,</span></div><div class='ln'><span class='no'>11</span><span class='tx'>            )</span></div><div class='ln'><span class='no'>12</span><span class='tx'>        ]</span></div><div class='ln'><span class='no'>13</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>14</span><span class='tx'><span class='tok-k'>class</span> Expense(models.Model):</span></div><div class='ln'><span class='no'>15</span><span class='tx'>    user = models.ForeignKey(User, on_delete=models.CASCADE)</span></div><div class='ln'><span class='no'>16</span><span class='tx'>    category = models.ForeignKey(Category, on_delete=models.PROTECT)</span></div><div class='ln'><span class='no'>17</span><span class='tx'>    amount = models.DecimalField(max_digits=<span class='tok-n'>10</span>, decimal_places=<span class='tok-n'>2</span>)</span></div><div class='ln'><span class='no'>18</span><span class='tx'>    date = models.DateField(default=timezone.localdate)</span></div></div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card '><h2><code>Lower(&quot;name&quot;)</code></h2><p>Without this, “Food” and “food” are two rows that look identical in a dropdown and split one budget across two slices of the donut.</p></div>
+        <div class='card violet'><h2><code>PROTECT</code></h2><p>A cascade would delete the user&#x27;s expenses along with a label they renamed. PROTECT forces the decision to be explicit: move the expenses first.</p></div>
+        <div class='card mint'><h2><code>DecimalField</code></h2><p>Bounds and scale live on the field, so every write path — API, admin, shell — gets the same guarantee.</p></div>
+      </div>
+    </div><div class='point'><span class='lead'>Point at</span><b><i>8</i>Lower(name)</b><b><i>16</i>PROTECT</b><b><i>17</i>DecimalField</b></div></div>
+  <div class='take'>A rule that lives only in application code is a rule someone will eventually bypass.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>6 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Accounts and privacy</div><h1>You cannot ask for what is not yours</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <ul><li><b>The token</b><span class='sub'>40 random hex characters, stored server-side, sent as <code>Authorization: Token …</code>. Signing out deletes the row, so a copied token stops working immediately.</span></li><li><b>Where it lives</b><span class='sub'><code>localStorage</code> in the browser. The route guard calls <code>/auth/me/</code> before rendering a protected page, so a stale token never shows an empty dashboard.</span></li><li><b>The query</b><span class='sub'>every list, detail, update and delete starts from <code>request.user</code>, so a foreign id is simply absent from the result and the API answers 404.</span></li><li><b>Why 404 and not 403</b><span class='sub'>a 403 would confirm that the row exists. “Not found” says nothing about other people&#x27;s data.</span></li><li><b>Passwords</b><span class='sub'>hashed with PBKDF2 and validated on registration; the word “password” is rejected.</span></li></ul>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card amber'><h2>Outage is not logout</h2><p>The route guard signs you out only on 401/403. A network failure shows a retry card — otherwise stopping the API would silently delete everyone&#x27;s session.</p></div>
+        <div class='card '><h2>What we do not claim</h2><p>The token has no expiry; a stolen one works until sign-out. That is a deliberate simplification for a course project, and it is listed under limits.</p></div>
+      </div>
+    </div></div>
+  <div class='take'>The data you are <b>allowed</b> to see is the query itself — not a check after the fetch.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>7 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Privacy — code</div><h1>The invariant, then the filters</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <div class='code'><div class='file'>backend/expenses/views.py · ExpenseViewSet</div><div class='ln'><span class='no'>1</span><span class='tx'><span class='tok-k'>def</span> get_queryset(self):</span></div><div class='ln'><span class='no'>2</span><span class='tx'>    queryset = Expense.objects.filter(</span></div><div class='ln'><span class='no'>3</span><span class='tx'>        user=self.request.user</span></div><div class='ln'><span class='no'>4</span><span class='tx'>    ).select_related(<span class='tok-s'>&quot;category&quot;</span>)</span></div><div class='ln'><span class='no'>5</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>6</span><span class='tx'>    month = self.request.query_params.get(<span class='tok-s'>&quot;month&quot;</span>)</span></div><div class='ln'><span class='no'>7</span><span class='tx'>    <span class='tok-k'>if</span> month:</span></div><div class='ln'><span class='no'>8</span><span class='tx'>        start, end = parse_month(month)</span></div><div class='ln'><span class='no'>9</span><span class='tx'>        queryset = queryset.filter(</span></div><div class='ln'><span class='no'>10</span><span class='tx'>            date__gte=start, date__lt=end</span></div><div class='ln'><span class='no'>11</span><span class='tx'>        )</span></div><div class='ln'><span class='no'>12</span><span class='tx'>    <span class='tok-k'>return</span> queryset</span></div></div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card '><h2>One line, every route</h2><p>List, detail, PATCH and DELETE all call this. There is no endpoint where a permission check could be forgotten, because ownership is where the data starts.</p></div>
+        <div class='card violet'><h2>Filters narrow, never widen</h2><p><code>?month=</code>, <code>?category=</code> and <code>?search=</code> add conditions to an already-scoped queryset. They cannot reach another user&#x27;s rows.</p></div>
+        <div class='card mint'><h2>Proven by a test</h2><p>The suite asserts GET, PATCH and DELETE on a foreign id all return 404 — not 403.</p></div>
+      </div>
+    </div><div class='point'><span class='lead'>Point at</span><b><i>2</i>the filter</b><b><i>7</i>?month</b><b><i>12</i>return</b></div></div>
+  <div class='take'>Protection by construction beats protection by discipline.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>8 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">One place that talks HTTP</div><h1>The token, the timeout, the 401</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <div class='code'><div class='file'>frontend/lib/api.ts · request()</div><div class='ln'><span class='no'>1</span><span class='tx'><span class='tok-k'>const</span> token = getToken();</span></div><div class='ln'><span class='no'>2</span><span class='tx'><span class='tok-k'>if</span> (token) headers.set(<span class='tok-s'>&quot;Authorization&quot;</span>, <span class='tok-s'>`Token ${token}`</span>);</span></div><div class='ln'><span class='no'>3</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>4</span><span class='tx'><span class='tok-k'>const</span> response = <span class='tok-k'>await</span> fetch(<span class='tok-s'>`${BASE_URL}${path}`</span>, {</span></div><div class='ln'><span class='no'>5</span><span class='tx'>  ...init,</span></div><div class='ln'><span class='no'>6</span><span class='tx'>  headers,</span></div><div class='ln'><span class='no'>7</span><span class='tx'>  <span class='tok-c'>// a hung server must not spin forever</span></span></div><div class='ln'><span class='no'>8</span><span class='tx'>  signal: AbortSignal.timeout(<span class='tok-n'>15_000</span>),</span></div><div class='ln'><span class='no'>9</span><span class='tx'>});</span></div><div class='ln'><span class='no'>10</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>11</span><span class='tx'><span class='tok-k'>if</span> (response.status === <span class='tok-n'>401</span> &amp;&amp; getToken()) {</span></div><div class='ln'><span class='no'>12</span><span class='tx'>  clearToken();</span></div><div class='ln'><span class='no'>13</span><span class='tx'>}</span></div></div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card '><h2>Components never call fetch</h2><p>One function owns the base URL, the token header, the timeout and the error mapping — so the API contract exists in exactly one file.</p></div>
+        <div class='card violet'><h2>Errors become fields</h2><p>DRF returns a message per field; <code>ApiError</code> carries them through, and each form prints the message under the right input.</p></div>
+        <div class='card amber'><h2>401 is specific</h2><p>Only a rejected token clears the session. A timeout or a dead server renders a retry state, which is why the app survives the backend restarting.</p></div>
+      </div>
+    </div><div class='point'><span class='lead'>Point at</span><b><i>2</i>token header</b><b><i>8</i>15 s timeout</b><b><i>11</i>401 clears</b></div></div>
+  <div class='take'>One client, one contract, one place to fix a bug.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>9 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">The dashboard</div><h1>One request, computed in SQL</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card '><h2>What one request returns</h2><p><code>total</code>, <code>count</code> and <code>average</code> — three numbers — plus <code>by_category</code>, <code>by_day</code> and <code>trend</code>, three arrays. The month is a label, not a number.</p></div>
+        <div class='card violet'><h2>Why not in JavaScript</h2><p>Downloading every expense to add it up moves work to the weakest machine and makes the numbers depend on what the browser happened to fetch.</p></div>
+        <div class='card mint'><h2>Why bars for days, not a line</h2><p>A day without spending has no row. A line would draw a slope through the gap and imply money moved when it did not.</p></div>
+      </div>
+      <div style="background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; display:flex; align-items:center; justify-content:center">
+        <img src="screenshots/dashboard.png" style="width:100%; border-radius:8px" alt="dashboard">
+      </div>
+    </div></div>
+  <div class='take'>The browser receives the <b>answers</b>, never the rows.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>10 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">The dashboard — code</div><h1>The database does the arithmetic</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <div class='code'><div class='file'>backend/expenses/views.py · SummaryView</div><div class='ln'><span class='no'>1</span><span class='tx'>expenses = Expense.objects.filter(</span></div><div class='ln'><span class='no'>2</span><span class='tx'>    user=request.user, date__gte=start, date__lt=end</span></div><div class='ln'><span class='no'>3</span><span class='tx'>)</span></div><div class='ln'><span class='no'>4</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>5</span><span class='tx'>by_category = (</span></div><div class='ln'><span class='no'>6</span><span class='tx'>    expenses</span></div><div class='ln'><span class='no'>7</span><span class='tx'>    .values(<span class='tok-s'>&quot;category__name&quot;</span>, <span class='tok-s'>&quot;category__color&quot;</span>)</span></div><div class='ln'><span class='no'>8</span><span class='tx'>    .annotate(total=Sum(<span class='tok-s'>&quot;amount&quot;</span>))</span></div><div class='ln'><span class='no'>9</span><span class='tx'>    .order_by(<span class='tok-s'>&quot;-total&quot;</span>)</span></div><div class='ln'><span class='no'>10</span><span class='tx'>)</span></div><div class='ln'><span class='no'>11</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>12</span><span class='tx'>total = expenses.aggregate(total=Sum(<span class='tok-s'>&quot;amount&quot;</span>))[<span class='tok-s'>&quot;total&quot;</span>]</span></div><div class='ln'><span class='no'>13</span><span class='tx'>average = round(total / count, <span class='tok-n'>2</span>) <span class='tok-k'>if</span> count <span class='tok-k'>else</span> <span class='tok-n'>0.0</span></span></div></div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card '><h2><code>values(...).annotate(Sum(...))</code></h2><p>One <code>GROUP BY category, SUM(amount)</code> — SQLite returns six rows, whatever the number of expenses.</p></div>
+        <div class='card violet'><h2>The six-month trend</h2><p>Built server-side as exactly six buckets with zeros included, so an empty month appears as zero instead of vanishing from the chart.</p></div>
+        <div class='card amber'><h2>The one exception</h2><p><code>by_day</code> groups on the plain <code>date</code> column. <code>TruncDate()</code> on a <code>DateField</code> crashes SQLite — a bug we hit, wrote down, and avoided.</p></div>
+      </div>
+    </div><div class='point'><span class='lead'>Point at</span><b><i>8</i>GROUP BY + SUM</b><b><i>12</i>total</b><b><i>13</i>average</b></div></div>
+  <div class='take'>Aggregation belongs where the data is: <b>28 rows or 28,000, the UI cost is the same.</b></div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>11 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Proof</div><h1>Proven, not assumed</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <ul><li><b>28 backend tests</b><span class='sub'>isolation (a second user gets 404 on GET, PATCH and DELETE), validation (weak password, duplicate email, foreign category), aggregation (month boundaries, six zero-filled buckets) and auth (logout invalidates the token).</span></li><li><b>CI on every push to main or dev, and on every pull request</b><span class='sub'>the 28 tests, the front-end lint and a production build.</span></li><li>CI runs on Python 3.12 with SQLite; a red run blocks the merge, and the workflow file is committed like any other code.</li><li><b>Three pre-release audits</b><span class='sub'>backend, front end and repository. They were run to find defects, and they did.</span></li></ul>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card amber'><h2>Bug 1 — a control that did nothing</h2><p>Password validators were configured but never called, so “password” was accepted with a 201. Fixed by validating in the serializer; a test now proves the difference.</p></div>
+        <div class='card violet'><h2>Bug 2 — the page that vanished</h2><p>Deleting the last row of page 2 refreshed a page that no longer existed, and the pagination controls disappeared. Fixed by stepping back first.</p></div>
+        <div class='card mint'><h2>Bug 3 — an outage that logged everyone out</h2><p>Any failure of “who am I” was treated as an expired session. Fixed by signing out only on 401/403.</p></div>
+      </div>
+    </div></div>
+  <div class='take'>Configuration is not enforcement. A test is what proves the difference.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>12 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Proof — code</div><h1>What a security test looks like</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <div class='code'><div class='file'>backend/expenses/tests.py</div><div class='ln'><span class='no'>1</span><span class='tx'><span class='tok-k'>def</span> test_user_only_sees_their_own_expenses(self):</span></div><div class='ln'><span class='no'>2</span><span class='tx'>    Expense.objects.create(</span></div><div class='ln'><span class='no'>3</span><span class='tx'>        user=self.alice, category=self.alice_food,</span></div><div class='ln'><span class='no'>4</span><span class='tx'>        amount=Decimal(<span class='tok-s'>&quot;10.00&quot;</span>), date=<span class='tok-s'>&quot;2026-12-01&quot;</span>,</span></div><div class='ln'><span class='no'>5</span><span class='tx'>    )</span></div><div class='ln'><span class='no'>6</span><span class='tx'>    Expense.objects.create(</span></div><div class='ln'><span class='no'>7</span><span class='tx'>        user=self.bob, category=self.bob_food,</span></div><div class='ln'><span class='no'>8</span><span class='tx'>        amount=Decimal(<span class='tok-s'>&quot;99.00&quot;</span>), date=<span class='tok-s'>&quot;2026-12-01&quot;</span>,</span></div><div class='ln'><span class='no'>9</span><span class='tx'>    )</span></div><div class='ln'><span class='no'>10</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>11</span><span class='tx'>    self.login(self.alice)</span></div><div class='ln'><span class='no'>12</span><span class='tx'>    response = self.client.get(<span class='tok-s'>&quot;/api/expenses/&quot;</span>)</span></div><div class='ln'><span class='no'>13</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>14</span><span class='tx'>    self.assertEqual(response.status_code, <span class='tok-n'>200</span>)</span></div><div class='ln'><span class='no'>15</span><span class='tx'>    self.assertEqual(response.json()[<span class='tok-s'>&quot;count&quot;</span>], <span class='tok-n'>1</span>)</span></div></div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card '><h2>What it asserts</h2><p>Two users, two expenses, one API call — and Alice sees a count of one. Not “it returned 200”, but the number that proves isolation.</p></div>
+        <div class='card violet'><h2>Why the count, not the id</h2><p>Asserting the count catches the failure that matters: a queryset that leaks *other* rows, whatever their ids.</p></div>
+        <div class='card mint'><h2>The pattern repeats</h2><p>The same shape covers categories, PATCH and DELETE — that is why 28 tests exist rather than 5.</p></div>
+      </div>
+    </div><div class='point'><span class='lead'>Point at</span><b><i>11</i>act as Alice</b><b><i>12</i>one API call</b><b><i>15</i>count == 1</b></div></div>
+  <div class='take'>If a permission claim has no test, it is a <b>wish</b>, not a guarantee.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>13 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Run it yourself</div><h1>Four commands and a seed</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <div class='code'><div class='file'>terminal</div><div class='ln'><span class='no'>1</span><span class='tx'>git clone https:<span class='tok-c'>//github.com/yousefelsawy/cs305-expense-tracker.git</span></span></div><div class='ln'><span class='no'>2</span><span class='tx'>cd cs305-expense-tracker</span></div><div class='ln'><span class='no'>3</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>4</span><span class='tx'><span class='tok-c'># backend — Python 3.12+</span></span></div><div class='ln'><span class='no'>5</span><span class='tx'>py -m venv .venv</span></div><div class='ln'><span class='no'>6</span><span class='tx'>.venv/Scripts/python.exe -m pip install -r backend/requirements.txt</span></div><div class='ln'><span class='no'>7</span><span class='tx'>cd backend</span></div><div class='ln'><span class='no'>8</span><span class='tx'>../.venv/Scripts/python.exe manage.py migrate</span></div><div class='ln'><span class='no'>9</span><span class='tx'>../.venv/Scripts/python.exe manage.py seed_demo --admin --today <span class='tok-n'>2026</span>-<span class='tok-n'>12</span>-<span class='tok-n'>10</span></span></div><div class='ln'><span class='no'>10</span><span class='tx'>../.venv/Scripts/python.exe manage.py runserver <span class='tok-n'>127.0.0.1</span>:<span class='tok-n'>8000</span></span></div><div class='ln'><span class='no'>11</span><span class='tx'>&nbsp;</span></div><div class='ln'><span class='no'>12</span><span class='tx'><span class='tok-c'># front end — second terminal, Node 20.9+</span></span></div><div class='ln'><span class='no'>13</span><span class='tx'>cd frontend &amp;&amp; npm install &amp;&amp; npm run dev</span></div></div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card '><h2>Open localhost:3000</h2><p>Sign in with demo / demo12345. <code>/admin/</code> also works with the same account because the seed used <code>--admin</code>.</p></div>
+        <div class='card violet'><h2>Why <code>--today</code> matters</h2><p>Sample dates are generated relative to today, so the totals drift with the calendar. Pinning 2026-12-10 reproduces the figures in this deck exactly.</p></div>
+        <div class='card mint'><h2>Three dependencies</h2><p>Django 5.2, Django REST Framework 3.16, django-cors-headers 4.7 — pinned in backend/requirements.txt.</p></div>
+      </div>
+    </div></div>
+  <div class='take'>If it does not run in four commands, nobody will run it.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>14 / 16</span></footer>
+</section>
+<section class="slide">
+  <header><div class="kicker">Honest limits</div><h1>What is not there, and what we would do next</h1><div class="rule"></div></header>
+  <div class="body"><div class="two">
+      <ul><li><b>No deployment</b><span class='sub'>production settings exist (<code>DEBUG=0</code> requires a real secret key and enables HTTPS/HSTS) but no host is configured.</span></li><li><b>No client-side tests</b><span class='sub'>the front end is covered by the type-checking build, lint and screenshots, not by interaction tests.</span></li><li><b>No budgets or recurring expenses</b><span class='sub'>the two features users ask for first.</span></li><li><b>SQLite</b><span class='sub'>right for this project; a real deployment would move to PostgreSQL without touching the ORM code.</span></li><li><b>One currency label</b><span class='sub'>amounts are plain decimals with EGP in the UI, not a currency-aware type.</span></li></ul>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class='card violet'><h2>If we had one more week</h2><p>Budget per category with an alert at 80 %, recurring expenses, and a client test runner (Playwright) around the three main flows.</p></div>
+        <div class='card mint'><h2>What we would keep</h2><p>The ownership-in-the-queryset pattern and the audit habit: three reviews found three real bugs before a grader could.</p></div>
+      </div>
+    </div></div>
+  <div class='take'>Naming the gaps is part of the work, not a confession.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>15 / 16</span></footer>
+</section>
+<section class="slide title-slide">
+  <div class="kicker">Thank you</div>
+  <h1>Four things worth remembering</h1>
+  <div class="lede">
+    Permission belongs in the query, not in the view.<br>
+    Rules that must always hold live in the database.<br>
+    Aggregation belongs where the data is.<br>
+    A claim without a test is a wish.
+  </div>
+  <div class="repo" style="margin-top:34px">github.com/yousefelsawy/cs305-expense-tracker</div>
+  <div class="team" style="margin-top:14px">Questions welcome — the code, the report and the audit log are all public.</div>
+  <footer><span>Expense Tracker · CS305 · Project #22</span><span>16 / 16</span></footer>
+</section>
+</body>
+</html>
