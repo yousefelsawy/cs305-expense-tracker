@@ -42,6 +42,12 @@ def new_slide():
     background.fill.fore_color.rgb = BG
     background.line.fill.background()
     background.shadow.inherit = False
+
+    # Slide number, so the script can say "slide 6" and everyone finds it.
+    number = len(prs.slides)
+    if number > 1:
+        textbox(slide, Inches(12.15), Inches(6.95), Inches(0.8), Inches(0.35),
+                str(number), size=11, color=MUTED, align=PP_ALIGN.RIGHT)
     return slide
 
 
@@ -71,10 +77,17 @@ def accent(slide, left, top, width=Inches(0.9), height=Inches(0.09), color=CYAN)
     return bar
 
 
-def bullets(slide, left, top, width, items, size=22, gap=Inches(0.72)):
-    """One paragraph per item; the first word(s) before ' — ' are emphasised."""
-    for index, item in enumerate(items):
-        box = slide.shapes.add_textbox(left, top + gap * index, width, Inches(0.7))
+def bullets(slide, left, top, width, items, size=22, gap=None):
+    """One paragraph per item; the first word(s) before ' — ' are emphasised.
+
+    Vertical spacing is computed from the estimated line count, so a wrapped item
+    does not collide with the next one and a short item does not leave a hole.
+    """
+    offset = 0
+    chars_per_line = max(20, int(width / 914400 * (6.9 if size >= 21 else 7.6)))
+
+    for item in items:
+        box = slide.shapes.add_textbox(left, top + offset, width, Inches(0.7))
         frame = box.text_frame
         frame.word_wrap = True
         paragraph = frame.paragraphs[0]
@@ -102,6 +115,9 @@ def bullets(slide, left, top, width, items, size=22, gap=Inches(0.72)):
             tail.font.size = Pt(size)
             tail.font.color.rgb = MUTED
             tail.font.name = FONT
+
+        lines = max(1, -(-len(item) // chars_per_line))
+        offset += Inches(0.36 * lines + 0.22)
 
 
 def header(slide, kicker, title):
@@ -155,7 +171,7 @@ textbox(slide, Inches(8.6), Inches(2.6), Inches(3.9), Inches(3.4),
 
 # -------------------------------------------------------------- 3. the demo
 slide = new_slide()
-header(slide, "Live demo", "Three clicks")
+header(slide, "Live demo", "Three steps")
 steps = [
     ("1", "Sign in", "demo / demo12345"),
     ("2", "Dashboard", "totals, donut, six-month trend"),
@@ -201,7 +217,7 @@ bullets(slide, Inches(0.95), Inches(2.7), Inches(7.4), [
     "Passwords are hashed, and the validators actually run",
 ])
 textbox(slide, Inches(8.7), Inches(2.7), Inches(3.8), Inches(2.0),
-        "“The permission\nis the starting point\nof the data.”", size=19, color=CYAN)
+        "“Permission is\nthe query.”", size=20, color=CYAN)
 
 # --------------------------------------------------------------- 7. charts
 slide = new_slide()
@@ -209,7 +225,7 @@ header(slide, "The dashboard", "One request, computed in SQL")
 bullets(slide, Inches(0.95), Inches(2.6), Inches(5.6), [
     "One endpoint — /api/summary/",
     "The database does the sums",
-    "Three arrays and four numbers reach the browser",
+    "Three arrays and three numbers reach the browser",
 ], size=20, gap=Inches(0.9))
 picture = ROOT / "docs" / "screenshots" / "dashboard.png"
 if picture.exists():
@@ -220,7 +236,7 @@ slide = new_slide()
 header(slide, "Proof", "Proven, not assumed")
 bullets(slide, Inches(0.95), Inches(2.7), Inches(7.6), [
     "28 automated tests — isolation, validation, aggregation",
-    "CI on every push — tests, lint, production build",
+    "CI on every push to main or dev — tests, lint, build",
     "Three pre-release audits — they found real bugs",
 ], size=21)
 textbox(slide, Inches(8.9), Inches(2.7), Inches(3.5), Inches(3.0),

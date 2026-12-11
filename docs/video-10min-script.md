@@ -228,7 +228,7 @@ start near the top of the file; then `serializers.py` (5:30), back to `views.py`
 
 **Say:**
 > **6:15** — "The dashboard does not download expenses and add them up in JavaScript. The database does
-> the arithmetic: `SUM` grouped by category, by day, by month. The browser receives three arrays and four
+> the arithmetic: `SUM` grouped by category, by day, by month. The browser receives three arrays and three
 > numbers.
 >
 > **6:20** — "On the front end, one call fills the whole screen — the same object feeds all three views:

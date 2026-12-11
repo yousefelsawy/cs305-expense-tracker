@@ -189,7 +189,7 @@ by_category = (
 
 The summary endpoint returns the total, the average, the per-category share, the per-day series and
 a six-month trend. All of that is `SUM`/`GROUP BY` work done by SQLite. The browser receives three
-arrays and four numbers, and draws them; it never downloads a list of expenses to add up in
+arrays and three numbers, and draws them; it never downloads a list of expenses to add up in
 JavaScript.
 
 ### 4.3 A validation rule that is also a database rule

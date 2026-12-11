@@ -257,7 +257,7 @@ Two independent subagents, one on **facts** (script vs code, DB, live API) and o
 |---|---|---|
 | P0 | Setup ran seed_demo **without** --admin, which strips is_staff, so the 4:40 browsable-API demo would return 401. | Setup now runs seed_demo --admin, with the reason stated. |
 | P1 | 1:20 said "September"; one arrow back from December is **November** (28,916 / 21 entries). | Script says November. |
-| P1 | 6:15 said "five small arrays"; the summary returns **three** arrays and four scalars. | Corrected to three arrays and four numbers. |
+| P1 | 6:15 said "five small arrays"; the summary returns **three** arrays and four scalars. | Corrected to three arrays and three numbers (month is a label, not a number). |
 | P1 | "The only request the dashboard makes" - the route guard also calls /auth/me/. | Now "the only *data* request". |
 | P1 | 4:50 said "signing in returns a token" but the marker is RegisterView (registration); login is obtain_auth_token. | Reworded to "registering". |
 | P1 | 8:50 said "yousef-selawy"; the owner is **yousefelsawy**. | Corrected, in both languages. |
