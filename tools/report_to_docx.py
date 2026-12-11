@@ -15,27 +15,69 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 SOURCE = DOCS / "report.md"
 TARGET = DOCS / "report.docx"
 
-INLINE = re.compile(r"\*\*(.+?)\*\*|\*(.+?)\*")
+INLINE = re.compile(
+    r"\*\*(.+?)\*\*"          # 1: bold
+    r"|\*(.+?)\*"             # 2: italic
+    r"|\[([^\]]+)\]\(([^)]+)\)"  # 3, 4: [text](url)
+    r"|`([^`]+)`"             # 5: inline code
+    r"|<((?:https?://|mailto:)[^>]+)>"  # 6: <autolink>
+)
 IMAGE = re.compile(r"!\[(.*?)\]\((.+?)\)")
 NUMBERED = re.compile(r"^\d+\.\s+")
 
 
+def add_hyperlink(paragraph, url: str, text: str) -> None:
+    """Append a real Word hyperlink (clickable in Word and in the exported PDF)."""
+    relationship_id = paragraph.part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), relationship_id)
+
+    run = OxmlElement("w:r")
+    properties = OxmlElement("w:rPr")
+    colour = OxmlElement("w:color")
+    colour.set(qn("w:val"), "0563C1")
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    properties.append(colour)
+    properties.append(underline)
+    run.append(properties)
+
+    payload = OxmlElement("w:t")
+    payload.text = text
+    payload.set(qn("xml:space"), "preserve")
+    run.append(payload)
+
+    hyperlink.append(run)
+    paragraph._p.append(hyperlink)
+
+
 def add_runs(paragraph, text: str) -> None:
-    """Write text into a paragraph, honouring **bold** and *italic* spans."""
+    """Write text into a paragraph, honouring bold, italic, links and inline code."""
     position = 0
     for match in INLINE.finditer(text):
         if match.start() > position:
             paragraph.add_run(text[position : match.start()])
         if match.group(1) is not None:
             paragraph.add_run(match.group(1)).bold = True
-        else:
+        elif match.group(2) is not None:
             paragraph.add_run(match.group(2)).italic = True
+        elif match.group(3) is not None:
+            add_hyperlink(paragraph, match.group(4), match.group(3))
+        elif match.group(5) is not None:
+            run = paragraph.add_run(match.group(5))
+            run.font.name = "Consolas"
+            run.font.size = Pt(10)
+        else:
+            add_hyperlink(paragraph, match.group(6), match.group(6))
         position = match.end()
     if position < len(text):
         paragraph.add_run(text[position:])
@@ -168,8 +210,8 @@ def main() -> None:
             last_list_paragraph = None
         elif stripped and last_list_paragraph is not None:
             # A wrapped continuation line of the bullet above it.
-            paragraph = last_list_paragraph
-            paragraph.add_run(" " + stripped)
+            last_list_paragraph.add_run(" ")
+            add_runs(last_list_paragraph, stripped)
         elif stripped:
             buffer.append(stripped)  # continues the current paragraph
         else:

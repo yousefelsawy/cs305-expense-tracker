@@ -4,6 +4,8 @@
 
 **Project #22 — "Expense tracker: categories, monthly totals, and charts, exposed through a REST API with a React front end."**
 
+**Repository:** [github.com/yousefelsawy/cs305-expense-tracker](https://github.com/yousefelsawy/cs305-expense-tracker)
+
 ## Team
 
 | Name | ID |
@@ -142,7 +144,8 @@ These are the steps that produced the project, in the order they were taken.
 8. **Wire the URLs** (`expenses/urls.py`) with a DRF router plus explicit auth routes.
 9. **Write tests** (`expenses/tests.py`) for permissions, validation, filtering and aggregation.
 10. **Write a seed command** (`management/commands/seed_demo.py`) that creates a demo account with
-    six months of deterministic sample data, so the dashboard and the videos always look the same.
+    six months of sample data — deterministic once the date is pinned with `--today`, so the dashboard
+    and the videos always show the same figures.
 11. **Create the Next.js application** in `frontend/` (App Router, TypeScript, Tailwind).
 12. **Write the API client** (`lib/api.ts`): one `request()` function that attaches the token,
     handles timeouts, and converts error responses into a typed `ApiError`.
@@ -185,8 +188,9 @@ by_category = (
 ```
 
 The summary endpoint returns the total, the average, the per-category share, the per-day series and
-a six-month trend. All of that is `SUM`/`GROUP BY` work done by SQLite. The browser receives five
-small JSON arrays and draws them; it never downloads a list of expenses to add up in JavaScript.
+a six-month trend. All of that is `SUM`/`GROUP BY` work done by SQLite. The browser receives three
+arrays and four numbers, and draws them; it never downloads a list of expenses to add up in
+JavaScript.
 
 ### 4.3 A validation rule that is also a database rule
 
@@ -242,7 +246,8 @@ The front end is verified by building it (`npm run build` type-checks every rout
 by a headless Playwright script that logs in and screenshots each screen, failing the run if the
 browser console reports an error.
 
-A continuous integration workflow runs all of this on GitHub on every push and pull request.
+A continuous integration workflow runs all of this on GitHub on every push to `main` or `dev`, and on
+every pull request.
 
 ---
 
@@ -306,12 +311,16 @@ real defects before a grader could.
 ## 9. How to run it
 
 ```bash
-# backend (from the repository root)
-py -3.14 -m venv .venv
+# get the code
+git clone https://github.com/yousefelsawy/cs305-expense-tracker.git
+cd cs305-expense-tracker
+
+# backend (from the repository root; needs Python 3.12 or newer)
+py -m venv .venv
 .venv/Scripts/python.exe -m pip install -r backend/requirements.txt
 cd backend
 ../.venv/Scripts/python.exe manage.py migrate
-../.venv/Scripts/python.exe manage.py seed_demo --admin
+../.venv/Scripts/python.exe manage.py seed_demo --admin --today 2026-12-10
 ../.venv/Scripts/python.exe manage.py runserver 127.0.0.1:8000
 ```
 
