@@ -100,11 +100,18 @@ def table_from_rows(document, rows: list[list[str]]) -> None:
     properties = table._tbl.tblPr
     properties.append(OxmlElement("w:bidiVisual"))
 
+    numeric = re.compile(r"[\d,\s]+")
+
     for row_index, row in enumerate(rows):
         for column_index, value in enumerate(row):
             cell = table.cell(row_index, column_index)
             paragraph = cell.paragraphs[0]
             set_rtl(paragraph)
+            # A cell like "12, 13, 14, 15, 16" is all weak characters; in an RTL
+            # paragraph the commas drag the numbers out of order. LRM marks make
+            # it behave as one left-to-right unit.
+            if numeric.fullmatch(value):
+                value = "\u200e" + value + "\u200e"
             add_runs(paragraph, value, size=10)
             if row_index == 0:
                 for run in paragraph.runs:
