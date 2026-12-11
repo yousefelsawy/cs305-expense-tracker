@@ -9,6 +9,7 @@ Everything needed to hand the project in, in one place.
 | **10-minute explanation video** | [`video-10min-script.md`](video-10min-script.md) (English) · [`video-10min-script.ar.md`](video-10min-script.ar.md) (Egyptian Arabic) | Solo recording, 8:30 target, with a cut list |
 | **Camera map** (where to point while recording) | [`video-camera-map.md`](video-camera-map.md) | Timestamped markers in the code; the table is generated from them by `python tools/camera_map.py`, so it cannot drift |
 | **Live team presentation** | [`presentation-live.pdf`](presentation-live.pdf) (slides) · [`presentation-live.html`](presentation-live.html) (source) · [`presentation-live.ar.md`](presentation-live.ar.md) (script) · [`presentation-live.ar.pdf`](presentation-live.ar.pdf) (script, print/share) | 16 slides, ~7:50, dense enough to revise from. Six slides show the real code with "point at" line chips. Edit the HTML and re-print with `python tools/make_deck.py && node tools/screenshots/deck_to_pdf.mjs` |
+| **Setup guide for someone else** | [`setup-for-a-friend.md`](setup-for-a-friend.md) | Step-by-step install and run on a fresh Windows machine with VS Code, plus a troubleshooting table |
 | **Earlier 10-minute draft** | [`presentation-10min.md`](presentation-10min.md) | Superseded by the live deck; kept only for the Q&A bank |
 | **Release notes** | [`release-v0.1.md`](release-v0.1.md) | Also published on GitHub |
 | **Audit log** (problems found and fixed) | [`audit-log.md`](audit-log.md) | Raw material for the report's section 6 |
