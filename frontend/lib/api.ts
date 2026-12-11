@@ -87,7 +87,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
   const token = getToken();
-  // 🎬 5:40 · point at: the token header attached to every request
+  // 🎬 5:50 · point at: the token header attached to every request
   if (token) headers.set("Authorization", `Token ${token}`);
 
   let response: Response;

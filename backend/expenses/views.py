@@ -154,6 +154,7 @@ class ExpenseViewSet(viewsets.ModelViewSet):
 
     serializer_class = ExpenseSerializer
 
+    # 🎬 5:40 · point at: the invariant — every queryset starts from request.user
     def get_queryset(self):
         queryset = Expense.objects.filter(user=self.request.user).select_related(
             "category"

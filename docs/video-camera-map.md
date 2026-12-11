@@ -23,8 +23,9 @@ then press `Enter` repeatedly to cycle through the markers in file order.
 > The Entertainment category uses a 🎬 emoji as its icon (in `seed_demo.py` and `serializers.py`). The
 > regex above includes a time, so it never lands on those.
 
-Line numbers below are correct at commit `ac80852`. If the code changes, the **numbers shift but the
-marker text does not** — search for the timestamp (`2:10`) instead.
+The table below is generated from the markers by `python tools/camera_map.py`, so re-run that after
+any edit instead of fixing numbers by hand. If a number is ever stale, search for the timestamp
+(`2:10`) — the marker text itself never moves.
 
 ## The map, in recording order
 
@@ -43,12 +44,13 @@ marker text does not** — search for the timestamp (`2:10`) instead.
 | 4:50 | `backend/expenses/views.py` | 58 | the view that hashes the password and returns a token |
 | 5:10 | `backend/expenses/views.py` | 79 | logout deletes the token on the server |
 | 5:30 | `backend/expenses/serializers.py` | 113 | Django's validators actually run here (they did not, once) |
-| 5:40 | `frontend/lib/api.ts` | 90 | the token header attached to every request |
+| 5:40 | `backend/expenses/views.py` | 157 | the invariant — every queryset starts from request.user |
+| 5:50 | `frontend/lib/api.ts` | 90 | the token header attached to every request |
 | 5:50 | `frontend/lib/api.ts` | 119 | 401 clears the session; an outage does not |
 | 5:55 | `frontend/components/RequireAuth.tsx` | 90 | only a real auth error signs the user out |
-| 6:15 | `backend/expenses/views.py` | 189 | one endpoint, and SQL does the arithmetic |
+| 6:15 | `backend/expenses/views.py` | 190 | one endpoint, and SQL does the arithmetic |
 | 6:20 | `frontend/app/dashboard/page.tsx` | 82 | one request feeds every chart on this screen |
-| 6:40 | `frontend/app/dashboard/page.tsx` | 176 | donut, trend and daily — all from that one response |
+| 6:25 | `frontend/app/dashboard/page.tsx` | 176 | the same summary object feeds the donut, the trend and the daily bars |
 | 7:00 | `frontend/components/charts/TrendChart.tsx` | 22 | the selected month is the cyan bar |
 | 7:10 | `frontend/components/charts/DailyChart.tsx` | 23 | bars, not a line — empty days have no row |
 | 7:35 | `backend/expenses/tests.py` | 18 | 28 tests; "the interesting ones are not happy paths" |
@@ -63,6 +65,7 @@ scrolls back **up**. That is expected, not a mistake — `Ctrl+G` makes it one k
 - **4:30** → `ExpenseViewSet`
 - **4:50** → `RegisterView` (scroll up)
 - **5:10** → `LogoutView` (still up)
+- **5:40** → `ExpenseViewSet.get_queryset` (back down)
 - **6:15** → `SummaryView` (back down)
 
 **Line numbers move when the code changes.** That is why the table above is generated from the markers
@@ -82,4 +85,4 @@ A question worth answering on camera, because it confuses anyone coming from Nex
   `include("expenses.urls")`, and that second file maps `"expenses"` to a viewset.
 
 So `/api/` only exists at runtime. The code that produces it lives in
-`backend/config/urls.py` (line 11) and `backend/expenses/urls.py`. Nothing on disk is called `api`.
+`backend/config/urls.py` (line 12) and `backend/expenses/urls.py`. Nothing on disk is called `api`.
