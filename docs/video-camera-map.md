@@ -30,33 +30,44 @@ marker text does not** — search for the timestamp (`2:10`) instead.
 
 | Time | File | Line | Point at |
 |---|---|---|---|
-| 1:55 | `backend/expenses/models.py` | 15 | `class Category` — name, colour, emoji, owner |
-| 2:10 | `backend/expenses/models.py` | 42 | the `UniqueConstraint` on `Lower("name")` |
-| 2:30 | `backend/expenses/models.py` | 69 | `PROTECT` on the category foreign key |
-| 2:50 | `backend/expenses/models.py` | 75 | `DecimalField` for the amount |
-| 3:05 | `backend/expenses/models.py` | 91 | the `(user, -date)` index |
-| 3:20 | `backend/config/urls.py` | 11 | the line that mounts everything under `/api/` |
-| 3:25 | `backend/expenses/urls.py` | 20 | `router = DefaultRouter()` and the two `register()` calls |
-| 3:30 | `backend/expenses/views.py` | 100 | `class CategoryViewSet` |
-| 4:15 | `backend/expenses/serializers.py` | 94 | `validate_category` |
-| 4:30 | `backend/expenses/views.py` | 144 | `class ExpenseViewSet` — the filters |
-| 5:10 | `backend/expenses/views.py` | 78 | `class LogoutView` |
-| 5:30 | `backend/expenses/serializers.py` | 113 | `validate_password` |
-| 5:40 | `frontend/lib/api.ts` | 90 | the `Authorization` header |
-| 5:50 | `frontend/lib/api.ts` | 119 | the `401` branch |
-| 5:55 | `frontend/components/RequireAuth.tsx` | 90 | `caught.isAuthError` |
-| 6:15 | `backend/expenses/views.py` | 188 | `class SummaryView` |
-| 6:20 | `frontend/app/dashboard/page.tsx` | 82 | the `api.summary(month)` call |
-| 6:40 | `frontend/app/dashboard/page.tsx` | 176 | `<SpendingDonut` |
-| 7:00 | `frontend/components/charts/TrendChart.tsx` | 22 | the `TrendChart` component |
-| 7:10 | `frontend/components/charts/DailyChart.tsx` | 23 | the `DailyChart` component |
-| 7:35 | `backend/expenses/tests.py` | 18 | `class ExpenseApiTests` |
+| 1:55 | `backend/expenses/models.py` | 15 | "class Category" (name, colour, emoji, owner) |
+| 2:10 | `backend/expenses/models.py` | 42 | UNIQUE (LOWER(name), user) — case-insensitive, per user |
+| 2:30 | `backend/expenses/models.py` | 69 | PROTECT — a category with expenses cannot be deleted |
+| 2:50 | `backend/expenses/models.py` | 75 | DecimalField — money is a decimal, never a float |
+| 3:05 | `backend/expenses/models.py` | 91 | the (user, -date) index behind every list request |
+| 3:20 | `backend/config/urls.py` | 11 | "/api/" is a URL prefix, not a folder. It lives here. |
+| 3:25 | `backend/expenses/urls.py` | 20 | two register() calls become twelve REST routes |
+| 3:30 | `backend/expenses/views.py` | 101 | a viewset is CRUD in about ten lines |
+| 4:15 | `backend/expenses/serializers.py` | 94 | another user's category is rejected, on POST and on PATCH |
+| 4:30 | `backend/expenses/views.py` | 145 | filters are query parameters (?month, ?category, ?search) |
+| 4:50 | `backend/expenses/views.py` | 58 | the view that hashes the password and returns a token |
+| 5:10 | `backend/expenses/views.py` | 79 | logout deletes the token on the server |
+| 5:30 | `backend/expenses/serializers.py` | 113 | Django's validators actually run here (they did not, once) |
+| 5:40 | `frontend/lib/api.ts` | 90 | the token header attached to every request |
+| 5:50 | `frontend/lib/api.ts` | 119 | 401 clears the session; an outage does not |
+| 5:55 | `frontend/components/RequireAuth.tsx` | 90 | only a real auth error signs the user out |
+| 6:15 | `backend/expenses/views.py` | 189 | one endpoint, and SQL does the arithmetic |
+| 6:20 | `frontend/app/dashboard/page.tsx` | 82 | one request feeds every chart on this screen |
+| 6:40 | `frontend/app/dashboard/page.tsx` | 176 | donut, trend and daily — all from that one response |
+| 7:00 | `frontend/components/charts/TrendChart.tsx` | 22 | the selected month is the cyan bar |
+| 7:10 | `frontend/components/charts/DailyChart.tsx` | 23 | bars, not a line — empty days have no row |
+| 7:35 | `backend/expenses/tests.py` | 18 | 28 tests; "the interesting ones are not happy paths" |
 
 ## Two notes while recording
 
-**`views.py` is visited out of order.** Line 78 (`LogoutView`, 5:10) is *above* line 100
-(`CategoryViewSet`, 3:30). So during Beat 4 you jump to line 100, and during Beat 5 you scroll **up**
-to 78. That is expected, not a mistake — `Ctrl+G` makes it one keystroke.
+**`views.py` is visited out of order.** `LogoutView` (**5:10**) sits *above* `CategoryViewSet`
+(**3:30**), and `RegisterView` (**4:50**) is above both. So Beat 4 jumps down the file, then Beat 5
+scrolls back **up**. That is expected, not a mistake — `Ctrl+G` makes it one keystroke per stop:
+
+- **3:30** → `CategoryViewSet`
+- **4:30** → `ExpenseViewSet`
+- **4:50** → `RegisterView` (scroll up)
+- **5:10** → `LogoutView` (still up)
+- **6:15** → `SummaryView` (back down)
+
+**Line numbers move when the code changes.** That is why the table above is generated from the markers
+by `python tools/camera_map.py` — re-run it after any edit instead of fixing numbers by hand. The
+marker text never moves, so searching for the timestamp always works even if the numbers are stale.
 
 **Line 176 of the dashboard page** is the `<SpendingDonut` element inside the JSX; line 82 is where the
 data comes from. In Beat 6 you can show them in either order, but showing 82 first and then scrolling

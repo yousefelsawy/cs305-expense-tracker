@@ -3,8 +3,9 @@
 You record this alone, screen and voice. The professor caps it at **10 minutes but rewards shorter**, so
 this script is built for **8:30**, with a marked cut list to reach ~7:00 if you speak slowly.
 
-Every timestamp below matches a `🎬` marker in the code ([camera map](video-camera-map.md)): when the
-script says **2:10**, the code has a comment with `2:10` sitting right above the line to point at.
+**Two kinds of timestamp.** Those with a `🎬` marker (see the [camera map](video-camera-map.md)) point at
+a line of code — when the script says **2:10**, the code has a comment with `2:10` above the line to
+show. The rest (**0:40**, **1:00**, **1:25**, **4:40**…) are *screen* cues: the browser, not the editor.
 
 Rule of thumb: **never read the code out loud**. Point at it, name the idea, move on.
 
@@ -148,7 +149,7 @@ then `lib/api.ts`, then `RequireAuth.tsx`. Markers at **5:10**, **5:30**, **5:40
 
 **Say:**
 > **4:50** — "Passwords are hashed by Django, and the validators actually run — registering the word
-> 'password' is rejected. Signing in returns a random token; the browser sends it in this header."
+> 'password' is rejected. Signing in returns a random token, and this is the view that creates it."
 >
 > **5:10** — "Signing out deletes the token on the server, here, so a copied token stops working.
 >

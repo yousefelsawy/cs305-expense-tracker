@@ -55,6 +55,7 @@ def month_back(start: date, months: int) -> date:
     return date(year, month, 1)
 
 
+# 🎬 4:50 · SECURITY — point at: the view that hashes the password and returns a token
 class RegisterView(generics.CreateAPIView):
     """POST /api/auth/register/ — create an account and return its token."""
 

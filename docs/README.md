@@ -7,7 +7,7 @@ Everything needed to hand the project in, in one place.
 | **Written part** (title, introduction, overview, steps, code) | [`report.md`](report.md) · `report.docx` · [`report.pdf`](report.pdf) | Team names and IDs are on the first page. The `.docx` and `.pdf` are generated with `python tools/report_to_docx.py` followed by a docx→pdf conversion; regenerate both after editing the markdown |
 | **1-minute demo video** | [`video-1min-script.md`](video-1min-script.md) | Shot list, captions, recording setup |
 | **10-minute explanation video** | [`video-10min-script.md`](video-10min-script.md) (English) · [`video-10min-script.ar.md`](video-10min-script.ar.md) (Egyptian Arabic) | Solo recording, 8:30 target, with a cut list |
-| **Camera map** (where to point while recording) | [`video-camera-map.md`](video-camera-map.md) | Timestamped markers in the code, with file and line numbers |
+| **Camera map** (where to point while recording) | [`video-camera-map.md`](video-camera-map.md) | Timestamped markers in the code; the table is generated from them by `python tools/camera_map.py`, so it cannot drift |
 | **Live team presentation** | [`presentation-10min.md`](presentation-10min.md) | Five-block split from the earlier draft — to be rewritten as a live script later |
 | **Release notes** | [`release-v0.1.md`](release-v0.1.md) | Also published on GitHub |
 | **Audit log** (problems found and fixed) | [`audit-log.md`](audit-log.md) | Raw material for the report's section 6 |
