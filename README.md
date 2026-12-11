@@ -11,6 +11,7 @@ by the database and delivered over a REST API.
 - **Backend:** Django 5.2 + Django REST Framework, SQLite, token authentication
 - **Frontend:** Next.js 16 (App Router) + React 19 + Tailwind 4, charts with Recharts
 - **Course:** CS305 — Web Programming, Fall 2026 · project #22
+- **Release:** [v1.0](https://github.com/yousefelsawy/cs305-expense-tracker/releases/tag/v1.0) — the submitted version
 
 ## Features
 
