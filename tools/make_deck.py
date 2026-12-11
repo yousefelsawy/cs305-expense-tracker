@@ -173,21 +173,28 @@ def card(title: str, body: str, tone: str = "") -> str:
             f"<p>{inline(body)}</p></div>")
 
 
-def code(filename: str, lines: list[str], start: int = 1) -> str:
-    out = [f"<div class='code'><div class='file'>{esc(filename)}</div>"]
-    for offset, line in enumerate(lines):
+def code(filename: str, lines, start: int = 1, small: bool = False) -> str:
+    """A code panel. Entries are either strings (auto-numbered from `start`) or
+    (number, text) tuples, so an excerpt can keep the real file line numbers and
+    show a gap as (None, "…")."""
+    size = "11.4px" if small else "12.4px"
+    out = [f"<div class='code' style='font-size:{size}'>"
+           f"<div class='file'>{esc(filename)}</div>"]
+    for offset, entry in enumerate(lines):
+        number, text = entry if isinstance(entry, tuple) else (start + offset, entry)
         pieces, cursor = [], 0
-        for match in TOKEN.finditer(line):
+        for match in TOKEN.finditer(text):
             if match.start() > cursor:
-                pieces.append(esc(line[cursor:match.start()]))
+                pieces.append(esc(text[cursor:match.start()]))
             cls = ("tok-c" if match.group(1) else "tok-s" if match.group(2)
                    else "tok-k" if match.group(3) else "tok-n")
             pieces.append(f"<span class='{cls}'>{esc(match.group(0))}</span>")
             cursor = match.end()
-        if cursor < len(line):
-            pieces.append(esc(line[cursor:]))
+        if cursor < len(text):
+            pieces.append(esc(text[cursor:]))
         body = "".join(pieces) or "&nbsp;"
-        out.append(f"<div class='ln'><span class='no'>{start + offset}</span>"
+        gutter = "" if number is None else number
+        out.append(f"<div class='ln'><span class='no'>{gutter}</span>"
                    f"<span class='tx'>{body}</span></div>")
     out.append("</div>")
     return "".join(out)
@@ -306,7 +313,7 @@ slides.append(slide(
     5, "Data model", "Two tables, four rules that hold",
     f"""<div class="two-even">
       {card("Category", "`user` · `name` · `color` (hex) · `icon` (emoji) · `created_at`<br><br>Six defaults are created for every new account, so the first expense never requires setup.", "")}
-      {card("Expense", "`user` · `category` · `amount` · `date` · `note` · `created_at` · `updated_at`<br><br>Money is a decimal with two places, never a float — 0.1 + 0.2 must not equal 0.30000000000000004.", "violet")}
+      {card("Expense", "`user` · `category` · `amount` · `date` · `note` · `created_at` · `updated_at`<br><br>Money is stored as a decimal with two places, not a float: 0.1 + 0.2 must not become 0.30000000000000004. The API serialises it as a string; only the JSON summary converts to a number.", "violet")}
     </div>
     <div class="two" style="margin-top:18px">
       {bullets([
@@ -318,38 +325,38 @@ slides.append(slide(
         "The amount must be positive (`MinValueValidator(0.01)`) and is serialised as a two-decimal string.",
       ])}
     </div>""",
-    take="Two of these are enforced by the **database**, not by the API — the admin writes too."))
+    take="One of these is a real database index; the other is enforced by the ORM **before** any SQL runs."))
 
 # 6 — code: models
 slides.append(slide(
     6, "Data model — code", "The rules live in the schema",
     f"""<div class="two">
       {code("backend/expenses/models.py", [
-        "class Category(models.Model):",
-        "    user = models.ForeignKey(User, on_delete=models.CASCADE)",
-        "    name = models.CharField(max_length=40)",
-        "",
-        "    class Meta:",
-        "        constraints = [",
-        "            models.UniqueConstraint(",
-        '                Lower("name"),',
-        '                "user",',
-        '                name="unique_category_name_per_user",',
-        "            )",
-        "        ]",
-        "",
-        "class Expense(models.Model):",
-        "    user = models.ForeignKey(User, on_delete=models.CASCADE)",
-        "    category = models.ForeignKey(Category, on_delete=models.PROTECT)",
-        "    amount = models.DecimalField(max_digits=10, decimal_places=2)",
-        "    date = models.DateField(default=timezone.localdate)",
+        (43, "        constraints = ["),
+        (47, "            models.UniqueConstraint("),
+        (48, '                Lower("name"),'),
+        (49, '                "user",'),
+        (50, '                name="unique_category_name_per_user",'),
+        (51, "            )"),
+        (52, "        ]"),
+        (None, "…"),
+        (70, "    category = models.ForeignKey("),
+        (71, "        Category,"),
+        (72, "        on_delete=models.PROTECT,"),
+        (73, '        related_name="expenses",'),
+        (74, "    )"),
+        (76, "    amount = models.DecimalField("),
+        (77, "        max_digits=10,"),
+        (78, "        decimal_places=2,"),
+        (79, '        validators=[MinValueValidator(Decimal("0.01"))],'),
+        (80, "    )"),
       ])}
       <div style="display:flex; flex-direction:column; gap:14px">
-        {card("`Lower(\"name\")`", "Without this, “Food” and “food” are two rows that look identical in a dropdown and split one budget across two slices of the donut.", "")}
-        {card("`PROTECT`", "A cascade would delete the user's expenses along with a label they renamed. PROTECT forces the decision to be explicit: move the expenses first.", "violet")}
-        {card("`DecimalField`", "Bounds and scale live on the field, so every write path — API, admin, shell — gets the same guarantee.", "mint")}
+        {card("`Lower(\"name\")` — line 48", "Without this, “Food” and “food” are two rows that look identical in a dropdown and split one budget across two slices of the donut. This one is a real database index, not only a serializer check.", "")}
+        {card("`PROTECT` — line 72", "A cascade would delete your expenses along with a label you renamed. PROTECT makes the decision explicit: move the expenses first. Django's delete collector enforces it before any SQL runs.", "violet")}
+        {card("`DecimalField` — line 76", "Bounds and scale live on the field, so the API and the admin both validate through them. A raw `objects.create()` skips validators — the SQLite column itself has no CHECK.", "mint")}
       </div>
-    </div>{point_at([("8", "Lower(name)"), ("16", "PROTECT"), ("17", "DecimalField")])}""",
+    </div>{point_at([("48", 'Lower("name")'), ("72", "PROTECT"), ("76", "DecimalField")])}""",
     take="A rule that lives only in application code is a rule someone will eventually bypass."))
 
 # 7 — privacy
@@ -374,53 +381,51 @@ slides.append(slide(
 slides.append(slide(
     8, "Privacy — code", "The invariant, then the filters",
     f"""<div class="two">
-      {code("backend/expenses/views.py · ExpenseViewSet", [
-        "def get_queryset(self):",
-        "    queryset = Expense.objects.filter(",
-        "        user=self.request.user",
-        "    ).select_related(\"category\")",
-        "",
-        "    month = self.request.query_params.get(\"month\")",
-        "    if month:",
-        "        start, end = parse_month(month)",
-        "        queryset = queryset.filter(",
-        "            date__gte=start, date__lt=end",
-        "        )",
-        "    return queryset",
-      ])}
+      {code("backend/expenses/views.py", [
+        (158, "    def get_queryset(self):"),
+        (159, "        queryset = Expense.objects.filter(user=self.request.user).select_related("),
+        (160, '            "category"'),
+        (161, "        )"),
+        (163, '        month = self.request.query_params.get("month")'),
+        (164, "        if month:"),
+        (165, "            start, end = parse_month(month)"),
+        (166, "            queryset = queryset.filter(date__gte=start, date__lt=end)"),
+        (None, "…"),
+        (184, "        return queryset"),
+      ], small=True)}
       <div style="display:flex; flex-direction:column; gap:14px">
-        {card("One line, every route", "List, detail, PATCH and DELETE all call this. There is no endpoint where a permission check could be forgotten, because ownership is where the data starts.", "")}
-        {card("Filters narrow, never widen", "`?month=`, `?category=` and `?search=` add conditions to an already-scoped queryset. They cannot reach another user's rows.", "violet")}
-        {card("Proven by a test", "The suite asserts GET, PATCH and DELETE on a foreign id all return 404 — not 403.", "mint")}
+        {card("Line 159 — every route", "List, detail, PATCH and DELETE all call this. There is no endpoint where a permission check could be forgotten, because ownership is where the data starts.", "")}
+        {card("Lines 163–166 — filters narrow", "`?month=`, `?category=` and `?search=` add conditions to an already-scoped queryset. They cannot reach another user's rows.", "violet")}
+        {card("Proven by a test", "The suite asserts GET, PATCH and DELETE on another user's **category** id all return 404. For expenses the same guarantee is checked through the list: a second user's count is 1, not 3.", "mint")}
       </div>
-    </div>{point_at([("2", "the filter"), ("7", "?month"), ("12", "return")])}""",
+    </div>{point_at([("159", "the filter"), ("163", "?month"), ("184", "return")])}""",
     take="Protection by construction beats protection by discipline."))
 
 # 9 — code: api client
 slides.append(slide(
     9, "One place that talks HTTP", "The token, the timeout, the 401",
     f"""<div class="two">
-      {code("frontend/lib/api.ts · request()", [
-        "const token = getToken();",
-        "if (token) headers.set(\"Authorization\", `Token ${token}`);",
-        "",
-        "const response = await fetch(`${BASE_URL}${path}`, {",
-        "  ...init,",
-        "  headers,",
-        "  // a hung server must not spin forever",
-        "  signal: AbortSignal.timeout(15_000),",
-        "});",
-        "",
-        "if (response.status === 401 && getToken()) {",
-        "  clearToken();",
-        "}",
-      ])}
+      {code("frontend/lib/api.ts", [
+        (89, "  const token = getToken();"),
+        (91, '  if (token) headers.set("Authorization", `Token ${token}`);'),
+        (95, "    response = await fetch(`${BASE_URL}${path}`, {"),
+        (96, "      ...init,"),
+        (97, "      headers,"),
+        (98, "      // A hung server must not leave the UI spinning forever."),
+        (99, "      signal: AbortSignal.timeout(15_000),"),
+        (100, "    });"),
+        (None, "…"),
+        (120, "    if (response.status === 401 && getToken()) {"),
+        (121, "      clearToken();"),
+        (122, "      onUnauthorized?.();"),
+        (123, "    }"),
+      ], small=True)}
       <div style="display:flex; flex-direction:column; gap:14px">
         {card("Components never call fetch", "One function owns the base URL, the token header, the timeout and the error mapping — so the API contract exists in exactly one file.", "")}
         {card("Errors become fields", "DRF returns a message per field; `ApiError` carries them through, and each form prints the message under the right input.", "violet")}
-        {card("401 is specific", "Only a rejected token clears the session. A timeout or a dead server renders a retry state, which is why the app survives the backend restarting.", "amber")}
+        {card("401 is specific", "Only a rejected token clears the session and asks the app to navigate away. A timeout or a dead server renders a retry state.", "amber")}
       </div>
-    </div>{point_at([("2", "token header"), ("8", "15 s timeout"), ("11", "401 clears")])}""",
+    </div>{point_at([("91", "token header"), ("99", "15 s timeout"), ("120", "the 401 branch")])}""",
     take="One client, one contract, one place to fix a bug."))
 
 # 10 — dashboard
@@ -442,27 +447,26 @@ slides.append(slide(
 slides.append(slide(
     11, "The dashboard — code", "The database does the arithmetic",
     f"""<div class="two">
-      {code("backend/expenses/views.py · SummaryView", [
-        "expenses = Expense.objects.filter(",
-        "    user=request.user, date__gte=start, date__lt=end",
-        ")",
-        "",
-        "by_category = (",
-        "    expenses",
-        "    .values(\"category__name\", \"category__color\")",
-        "    .annotate(total=Sum(\"amount\"))",
-        "    .order_by(\"-total\")",
-        ")",
-        "",
-        "total = expenses.aggregate(total=Sum(\"amount\"))[\"total\"]",
-        "average = round(total / count, 2) if count else 0.0",
-      ])}
+      {code("backend/expenses/views.py", [
+        (209, '        total = expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")'),
+        (210, "        count = expenses.count()"),
+        (212, "        by_category = ("),
+        (213, "            expenses.values("),
+        (214, '                "category_id", "category__name", "category__color", "category__icon"'),
+        (215, "            )"),
+        (216, '            .annotate(total=Sum("amount"))'),
+        (217, '            .order_by("-total")'),
+        (218, "        )"),
+        (None, "…"),
+        (254, '                "total": total_float,'),
+        (256, '                "average": round(total_float / count, 2) if count else 0.0,'),
+      ], small=True)}
       <div style="display:flex; flex-direction:column; gap:14px">
-        {card("`values(...).annotate(Sum(...))`", "One `GROUP BY category, SUM(amount)` — SQLite returns six rows, whatever the number of expenses.", "")}
-        {card("The six-month trend", "Built server-side as exactly six buckets with zeros included, so an empty month appears as zero instead of vanishing from the chart.", "violet")}
+        {card("Line 216 — `values().annotate(Sum)`", "One `GROUP BY category, SUM(amount)`. The number of rows is the number of categories that had spending that month — six in the demo month, fewer in a quiet one.", "")}
+        {card("Line 209 — the empty month", "`or Decimal(\"0.00\")` keeps a month with no rows at 0.00 instead of `None`.", "violet")}
         {card("The one exception", "`by_day` groups on the plain `date` column. `TruncDate()` on a `DateField` crashes SQLite — a bug we hit, wrote down, and avoided.", "amber")}
       </div>
-    </div>{point_at([("8", "GROUP BY + SUM"), ("12", "total"), ("13", "average")])}""",
+    </div>{point_at([("216", "GROUP BY + SUM"), ("209", "empty month"), ("256", "average")])}""",
     take="Aggregation belongs where the data is: **28 rows or 28,000, the UI cost is the same.**"))
 
 # 12 — proof
@@ -470,9 +474,9 @@ slides.append(slide(
     12, "Proof", "Proven, not assumed",
     f"""<div class="two">
       {bullets([
-        "28 backend tests — isolation (a second user gets 404 on GET, PATCH and DELETE), validation (weak password, duplicate email, foreign category), aggregation (month boundaries, six zero-filled buckets) and auth (logout invalidates the token).",
+        "28 backend tests — isolation (another user's category id returns 404 on GET, PATCH and DELETE; the expense list returns only your own rows, checked by count and by note), validation (weak password, duplicate email, foreign category), aggregation (month boundaries, six zero-filled buckets) and auth (logout invalidates the token).",
         "CI on every push to main or dev, and on every pull request — the 28 tests, the front-end lint and a production build.",
-        "CI runs on Python 3.12 with SQLite; a red run blocks the merge, and the workflow file is committed like any other code.",
+        "CI runs on Python 3.12 with SQLite. A red run is visible on the pull request, but the branch has no protection rule — merging only when green was discipline, not enforcement.",
         "Three pre-release audits — backend, front end and repository. They were run to find defects, and they did.",
       ])}
       <div style="display:flex; flex-direction:column; gap:14px">
@@ -488,28 +492,29 @@ slides.append(slide(
     13, "Proof — code", "What a security test looks like",
     f"""<div class="two">
       {code("backend/expenses/tests.py", [
-        "def test_user_only_sees_their_own_expenses(self):",
-        "    Expense.objects.create(",
-        "        user=self.alice, category=self.alice_food,",
-        "        amount=Decimal(\"10.00\"), date=\"2026-12-01\",",
-        "    )",
-        "    Expense.objects.create(",
-        "        user=self.bob, category=self.bob_food,",
-        "        amount=Decimal(\"99.00\"), date=\"2026-12-01\",",
-        "    )",
-        "",
-        "    self.login(self.alice)",
-        "    response = self.client.get(\"/api/expenses/\")",
-        "",
-        "    self.assertEqual(response.status_code, 200)",
-        "    self.assertEqual(response.json()[\"count\"], 1)",
-      ])}
+        (88, "    def test_user_only_sees_their_own_expenses(self):"),
+        (89, "        Expense.objects.create("),
+        (90, '            user=self.alice, category=self.alice_food, amount=Decimal("10.00"),'),
+        (91, '            date="2026-12-01", note="lunch",'),
+        (92, "        )"),
+        (93, "        Expense.objects.create("),
+        (94, '            user=self.bob, category=self.bob_food, amount=Decimal("99.00"),'),
+        (95, "            date=\"2026-12-01\", note=\"bob's lunch\","),
+        (96, "        )"),
+        (97, ""),
+        (98, "        self.login_as(self.alice)"),
+        (99, '        response = self.client.get(reverse("expense-list"))'),
+        (100, ""),
+        (101, "        self.assertEqual(response.status_code, 200)"),
+        (102, '        self.assertEqual(response.data["count"], 1)'),
+        (103, '        self.assertEqual(response.data["results"][0]["note"], "lunch")'),
+      ], small=True)}
       <div style="display:flex; flex-direction:column; gap:14px">
         {card("What it asserts", "Two users, two expenses, one API call — and Alice sees a count of one. Not “it returned 200”, but the number that proves isolation.", "")}
-        {card("Why the count, not the id", "Asserting the count catches the failure that matters: a queryset that leaks *other* rows, whatever their ids.", "violet")}
+        {card("Line 103 — the sneaky assertion", "It also checks the one row is *her* note. A count of one would pass even if the wrong row leaked.", "violet")}
         {card("The pattern repeats", "The same shape covers categories, PATCH and DELETE — that is why 28 tests exist rather than 5.", "mint")}
       </div>
-    </div>{point_at([("11", "act as Alice"), ("12", "one API call"), ("15", "count == 1")])}""",
+    </div>{point_at([("98", "act as Alice"), ("99", "one API call"), ("102", "count == 1")])}""",
     take="If a permission claim has no test, it is a **wish**, not a guarantee."))
 
 # 14 — run
