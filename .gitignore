@@ -23,3 +23,6 @@ AGENTS.md
 .env
 .env.local
 *.log
+
+# Course submission videos: uploaded to the university portal, never stored in the repo.
+docs/videos/
