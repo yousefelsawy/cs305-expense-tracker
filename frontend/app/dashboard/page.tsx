@@ -173,7 +173,6 @@ function Dashboard() {
           <div className={`grid gap-4 ${hasExpenses ? "lg:grid-cols-5" : ""}`}>
             {hasExpenses ? (
               <Panel title="Share by category" className="lg:col-span-2">
-                {/* 🎬 6:25 · point at: the same summary object feeds the donut, the trend and the daily bars */}
                 <SpendingDonut
                   data={summary.by_category}
                   total={summary.total}

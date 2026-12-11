@@ -50,7 +50,6 @@ any edit instead of fixing numbers by hand. If a number is ever stale, search fo
 | 5:55 | `frontend/components/RequireAuth.tsx` | 90 | only a real auth error signs the user out |
 | 6:15 | `backend/expenses/views.py` | 190 | one endpoint, and SQL does the arithmetic |
 | 6:20 | `frontend/app/dashboard/page.tsx` | 82 | one request feeds every chart on this screen |
-| 6:25 | `frontend/app/dashboard/page.tsx` | 176 | the same summary object feeds the donut, the trend and the daily bars |
 | 7:00 | `frontend/components/charts/TrendChart.tsx` | 22 | the selected month is the cyan bar |
 | 7:10 | `frontend/components/charts/DailyChart.tsx` | 23 | bars, not a line — empty days have no row |
 | 7:35 | `backend/expenses/tests.py` | 18 | 28 tests; "the interesting ones are not happy paths" |

@@ -55,7 +55,7 @@ Rule of thumb: **never read the code out loud**. Point at it, name the idea, mov
    | 7 | `http://127.0.0.1:8000/api/expenses/?month=2026-12` | 4:40 |
    | 8 | `frontend/lib/api.ts` | 5:50 |
    | 9 | `frontend/components/RequireAuth.tsx` | 5:55 |
-   | 10 | `frontend/app/dashboard/page.tsx` | 6:20, 6:25 |
+   | 10 | `frontend/app/dashboard/page.tsx` | 6:20 |
    | 11 | `frontend/components/charts/TrendChart.tsx` | 7:00 |
    | 12 | `frontend/components/charts/DailyChart.tsx` | 7:10 |
    | 13 | `backend/expenses/tests.py` | 7:35 |
@@ -223,20 +223,17 @@ start near the top of the file; then `serializers.py` (5:30), back to `views.py`
 ## Beat 6 — Charts (6:10 – 7:30)
 
 **On screen:** `/api/summary/` JSON (6:15) → `views.py` `SummaryView` (6:15) → `dashboard/page.tsx`
-(6:20 and 6:25) → **the dashboard in the browser**, hovering the donut and then the trend (6:40, 6:50) →
-`TrendChart.tsx` (7:00) → `DailyChart.tsx` (7:10). Markers at **6:15**, **6:20**, **6:25**, **7:00**,
-**7:10**.
+(6:20) → **the dashboard in the browser**, hovering the donut and then the trend (6:40, 6:50) →
+`TrendChart.tsx` (7:00) → `DailyChart.tsx` (7:10). Markers at **6:15**, **6:20**, **7:00**, **7:10**.
 
 **Say:**
 > **6:15** — "The dashboard does not download expenses and add them up in JavaScript. The database does
 > the arithmetic: `SUM` grouped by category, by day, by month. The browser receives three arrays and four
 > numbers.
 >
-> **6:20** — "On the front end, one call fills the whole screen. This is the only *data* request the
-> dashboard makes — the route guard also asks 'who am I' once.
->
-> **6:25** — "And the same object feeds all three views: the donut from the category share, the trend
-> from six months, the bars from the daily series.
+> **6:20** — "On the front end, one call fills the whole screen — the same object feeds all three views:
+> the donut from the category share, the trend from six months, the bars from the daily series. This is
+> the only *data* request the dashboard makes; the route guard also asks 'who am I' once."
 
 **Then (6:40), in the browser:** hover one donut slice, then one trend bar.
 
