@@ -476,7 +476,7 @@ slides.append(slide(
       {bullets([
         "28 backend tests — isolation (another user's category id returns 404 on GET, PATCH and DELETE; the expense list returns only your own rows, checked by count and by note), validation (weak password, duplicate email, foreign category), aggregation (month boundaries, six zero-filled buckets) and auth (logout invalidates the token).",
         "CI on every push to main or dev, and on every pull request — the 28 tests, the front-end lint and a production build.",
-        "CI runs on Python 3.12 with SQLite. A red run is visible on the pull request, but the branch has no protection rule — merging only when green was discipline, not enforcement.",
+        "CI runs on Python 3.12 with SQLite, and `main` is protected: both checks must be green, and the branch up to date, before anything merges.",
         "Three pre-release audits — backend, front end and repository. They were run to find defects, and they did.",
       ])}
       <div style="display:flex; flex-direction:column; gap:14px">
