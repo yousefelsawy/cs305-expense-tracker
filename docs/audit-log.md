@@ -280,3 +280,16 @@ Two independent subagents, one on **facts** (script vs code, DB, live API) and o
 
 **Verification after fixes:** 28 backend tests green - lint clean - 23 code markers, every timestamp present in
 both scripts - 181 Arabic lines, 181 carrying U+200F, 0 starting with a non-RTL strong character.
+
+### Follow-up: the seed was date-dependent
+
+The facts audit warned that recording after December 2026 would change the numbers. It was worse than
+that: seed_demo caps the current month at 	oday.day, so every day produced a different dataset and
+re-running it silently invalidated 7,704 / 16 / 481.50 / 77.9 %.
+
+- Added --today YYYY-MM-DD to seed_demo to pin the anchor.
+- Determinism is now checked, not assumed: seeding any December anchor and comparing the category split
+  against docs/screenshots/dashboard.png identified **2026-12-10** as the original dataset (it is the
+  only December anchor that also reproduces the daily bars: days 1, 4, 5, 6, 9, 10).
+- The database is currently seeded with that pin; the live API reports 7,704.00 / 16 / 481.50 /
+  Rent 77.9 %, matching the screenshot and the script.

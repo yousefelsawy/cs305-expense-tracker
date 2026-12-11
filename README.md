@@ -44,6 +44,13 @@ cd backend
 `seed_demo --admin` creates the demo account **demo / demo12345** with 105 sample expenses and
 staff access. Use `--admin` only locally if you want to open <http://127.0.0.1:8000/admin/>.
 
+The sample dates are generated relative to **today**, so the totals change with the day you seed. Add
+`--today 2026-12-10` to reproduce exactly the figures in the screenshots (7,704.00 for December 2026):
+
+```powershell
+..\.venv\Scripts\python.exe manage.py seed_demo --admin --today 2026-12-10
+```
+
 ### 2. Frontend
 
 Open a **second terminal at the repository root**:

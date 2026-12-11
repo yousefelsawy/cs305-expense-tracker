@@ -10,9 +10,9 @@ show. The rest (**0:40**, **1:00**, **1:25**, **6:40**…) are *screen* cues: th
 
 Rule of thumb: **never read the code out loud**. Point at it, name the idea, move on.
 
-> **Record before the end of December 2026.** The seed anchors its six months to *today*, and the
-> dashboard opens on the current month. The numbers below (7,704 / 16 / 481.50 / 77.9 %) are December
-> 2026; recording later changes them and you would be reading stale figures.
+> **Record while December 2026 is still the current month.** The seed is pinned to 2026-12-10 so the
+> totals are reproducible, but the dashboard always opens on *today's* month. The numbers below
+> (7,704 / 16 / 481.50 / 77.9 %) are December 2026; in January the dashboard opens on an empty month.
 
 ---
 
@@ -25,12 +25,17 @@ Rule of thumb: **never read the code out loud**. Point at it, name the idea, mov
    cd frontend; npm run dev                                                      # terminal 2
    ```
 
-2. **Re-seed the demo data with admin rights.** The `--admin` flag matters: the browsable-API demo at
-   **4:40** needs a staff login, and a plain `seed_demo` *removes* that flag from the account.
+2. **Re-seed with the pinned anchor and admin rights.** Two flags, both load-bearing:
+
+   - `--admin` — the browsable-API demo at **4:40** needs a staff login; a plain `seed_demo` *removes*
+     that flag from the account.
+   - `--today 2026-12-10` — the sample dates are generated **relative to today**, so seeding on another
+     day produces different totals and every number in this script goes stale. The pin reproduces exactly
+     7,704.00 / 16 / 481.50 / 77.9 %.
 
    ```powershell
    cd backend
-   ..\.venv\Scripts\python.exe manage.py seed_demo --admin
+   ..\.venv\Scripts\python.exe manage.py seed_demo --admin --today 2026-12-10
    ```
 
 3. **Sign out in the browser first.** The login page redirects to the dashboard if a token is stored, so

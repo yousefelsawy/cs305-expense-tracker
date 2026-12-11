@@ -1,9 +1,13 @@
 """Create a demo account filled with six months of realistic expenses.
 
     python manage.py seed_demo
+    python manage.py seed_demo --admin --today 2026-12-10
 
-The generated data is deterministic (fixed random seed), so screenshots in
-the report and on the demo video always look the same.
+The random sample is fixed (seed 42), but the *dates* are relative to "today", and
+the current month is capped at today's day number — so the same command produces
+different totals when run on different days. Pass ``--today`` to pin the anchor
+and make the data byte-for-byte reproducible (that is how the screenshots and the
+figures in the report and the video script were produced).
 """
 import random
 from datetime import date, timedelta
@@ -49,6 +53,12 @@ class Command(BaseCommand):
             action="store_true",
             help="Also grant staff/superuser so the demo account can open /admin/.",
         )
+        parser.add_argument(
+            "--today",
+            default=None,
+            metavar="YYYY-MM-DD",
+            help="Pin the anchor date so the generated data is reproducible across days.",
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -74,7 +84,11 @@ class Command(BaseCommand):
             for name, color, icon, _ in CATEGORIES
         }
 
-        today = timezone.localdate()
+        today = (
+            date.fromisoformat(options["today"])
+            if options["today"]
+            else timezone.localdate()
+        )
         # Walk back through the current month and the five before it.
         for offset in range(5, -1, -1):
             year, month = today.year, today.month - offset
